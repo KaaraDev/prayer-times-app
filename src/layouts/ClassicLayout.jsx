@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Quote } from "lucide-react";
 import { AmbientParticles } from "@/components/AmbientParticles";
-import { AnimatedWeatherWidget } from "@/components/AnimatedWeatherWidget";
 import { FitLine } from "@/components/FitLine";
 import { FajrAnalogClock } from "@/components/FajrAnalogClock";
 import { MoonPhase } from "@/components/MoonPhase";
 import { SpecialDayPanel } from "@/components/SpecialDayPanel";
+import { WeatherIcon } from "@/components/WeatherIcon";
 import { Card, CardContent } from "@/components/ui/card";
 import { getMoonPhaseName } from "@/lib/moon";
 import { LABELS, PRAYER_ORDER, startText } from "@/lib/prayerTimes";
@@ -74,12 +74,12 @@ function Header({ view }) {
           </motion.span>
           {weather && (
             <motion.div
-              className="mt-6"
+              className="mt-6 flex-1 min-w-0"
               initial={{ opacity: 0, y: -16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease: "easeOut", delay: 0.4 }}
             >
-              <AnimatedWeatherWidget weather={weather} iconBox="w-16 h-16" textSize="text-4xl" />
+              <Weather weather={weather} />
             </motion.div>
           )}
         </div>
@@ -97,6 +97,24 @@ function Header({ view }) {
         </div>
       </motion.div>
     </header>
+  );
+}
+
+// Symbol, Temperatur, Wetter oder Vorhersage, Höchst- und Tiefstwert des Tages
+function Weather({ weather: { kind, night, temp, text, range } }) {
+  return (
+    <FitLine className="text-[40px] font-medium leading-[48px]">
+      <span className="flex h-16 items-center gap-4">
+        <WeatherIcon kind={kind} night={night} className="h-[80px] w-[80px]" />
+        <span className="text-5xl font-bold tabular-nums">{temp}</span>
+        <span lang="de">{text}</span>
+        {range && (
+          <span className="ml-3 text-[color:var(--ink-soft)] tabular-nums">
+            ↑{range.max} ↓{range.min}
+          </span>
+        )}
+      </span>
+    </FitLine>
   );
 }
 

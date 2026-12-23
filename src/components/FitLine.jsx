@@ -21,7 +21,7 @@ export function FitLine({ children, className = "", as = "span", ...props }) {
 
   return (
     <Tag ref={outer} className={`block w-full min-w-0 whitespace-nowrap ${className}`} {...props}>
-      <span ref={inner} className="inline-block origin-left">{children}</span>
+      <span ref={inner} className="inline-block origin-left align-top">{children}</span>
     </Tag>
   );
 }

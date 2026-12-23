@@ -51,6 +51,22 @@
   from { opacity: 0; }
 }
 
+/* Bewegung der Wettersymbole (components/WeatherIcon.jsx) */
+@keyframes weather-spin { to { transform: rotate(360deg); } }
+@keyframes weather-drift { 50% { transform: translateX(4px); } }
+@keyframes weather-twinkle { 50% { opacity: 0.45; transform: scale(0.8); } }
+@keyframes weather-flash { 0%, 62%, 70%, 100% { opacity: 1; } 66%, 74% { opacity: 0.2; } }
+@keyframes weather-fall {
+  0% { opacity: 0; transform: translateY(-9px); }
+  25%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(9px); }
+}
+.weather-spin { animation: weather-spin 40s linear infinite; }
+.weather-drift { animation: weather-drift 7s ease-in-out infinite; }
+.weather-twinkle { animation: weather-twinkle 4s ease-in-out infinite; }
+.weather-flash { animation: weather-flash 5s linear infinite; }
+.weather-fall { animation: weather-fall 1.6s linear infinite; }
+
 @layer base {
   :root {
     --background: 222.2 84% 4.9%;

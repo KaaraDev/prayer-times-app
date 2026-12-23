@@ -23,7 +23,7 @@ describe("getScene", () => {
   it("shows the verse and the pictures only while the scene is settled", () => {
     const scene = (view, elapsed, left) => ({ view, elapsed, left });
     expect(showsVerse(scene("innen", 10, 290))).toBe(false);
-    expect(showsVerse(scene("innen", 60, 240))).toBe(true);
+    expect(showsVerse(scene("innen", 15, 285))).toBe(true);
     expect(showsVerse(scene("innen", 295, 5))).toBe(false);
     expect(showsVerse(scene("front", 60, 240))).toBe(false);
     expect(showsImages(scene("kultur", 60, 100))).toBe(true);

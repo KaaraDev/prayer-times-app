@@ -2,7 +2,6 @@ import { memo } from "react";
 import { motion } from "framer-motion";
 import { FitLine } from "@/components/FitLine";
 import { SidePanelContent } from "@/components/SidePanelContent";
-import { WeatherBadge } from "@/components/WeatherBadge";
 import { LABELS, PRAYER_ORDER, startText } from "@/lib/prayerTimes";
 import { GLASS } from "@/lib/themes";
 import { fmt } from "@/lib/time";
@@ -68,7 +67,7 @@ const AnimatedBackground = memo(function AnimatedBackground() {
 // Aurora-Layout: aufwändigstes, am stärksten animiertes Design
 export function AuroraLayout({ view }) {
   const {
-    config, now, times, upcoming, currentPrayerKey, highlightedNextKey, remaining, progressPct, weather,
+    config, now, times, upcoming, currentPrayerKey, highlightedNextKey, remaining, progressPct,
   } = view;
 
   const RING_R = 88;
@@ -89,10 +88,7 @@ export function AuroraLayout({ view }) {
             <img src={LOGO_SRC} alt="Moschee Logo" className="h-16 w-auto object-contain drop-shadow-[0_0_20px_var(--accent-glow)]" />
             <div className="flex flex-col min-w-0">
               <FitLine as="h1" className="max-w-[1050px] text-6xl font-medium uppercase tracking-tight leading-none">{config.name}</FitLine>
-              <div className="flex items-center gap-4 mt-2">
-                <span className="text-3xl text-[color:var(--accent2)] font-bold">{now.format("dddd, DD. MMMM")}</span>
-                {weather && <WeatherBadge weather={weather} iconSize="h-7 w-7" textSize="text-2xl" />}
-              </div>
+              <span className="mt-2 text-3xl text-[color:var(--accent2)] font-bold">{now.format("dddd, DD. MMMM")}</span>
             </div>
           </div>
           <div className="text-8xl font-medium tabular-nums leading-none flex items-baseline drop-shadow-[0_0_30px_var(--accent-glow)]">

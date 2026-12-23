@@ -24,7 +24,7 @@ export function getScene({ now, upcoming, hasImages = false }) {
   }
 }
 
-// Erst wirkt das Bild, dann kommt die Tafel davor, und sie geht wieder, bevor
-// die Ansicht wechselt.
-export const showsVerse = ({ view, elapsed, left }) => view === "innen" && elapsed >= 60 && left > 45;
+// Erst wirkt das Bild, dann kommt die Tafel nach vorn, und sie geht wieder,
+// bevor die Ansicht wechselt.
+export const showsVerse = ({ view, elapsed, left }) => view === "innen" && elapsed >= 15 && left > 12;
 export const showsImages = ({ view, elapsed, left }) => view === "kultur" && elapsed >= 12 && left > 6;

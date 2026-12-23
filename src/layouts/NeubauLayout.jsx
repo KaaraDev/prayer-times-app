@@ -25,7 +25,7 @@ export function NeubauLayout({ view }) {
   const scene = getScene({ now: view.now, upcoming: view.upcoming, hasImages: images.length > 0 });
   const phase = getDaylightPhase(view.now, view.times);
   const overlay = (name) => {
-    if (name === "innen") return <HallScreen view={view} phase={phase} open={showsVerse(scene)} />;
+    if (name === "innen") return <HallScreen quote={view.quote} open={showsVerse(scene)} />;
     if (name === "kultur" && images.length > 0) return <ImagePanel images={images} open={showsImages(scene)} />;
     return null;
   };

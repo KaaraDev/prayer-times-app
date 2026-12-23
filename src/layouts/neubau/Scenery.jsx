@@ -55,7 +55,7 @@ export function Scenery({ view, phase, overlay }) {
 }
 
 // Ein Bild samt der Abdunklung, vor der die Schrift lesbar ist
-export function Picture({ view, phase }) {
+function Picture({ view, phase }) {
   return (
     <>
       <img src={imageSrc(`${view}-${phase}`)} alt="" className="absolute inset-0 h-full w-full" />

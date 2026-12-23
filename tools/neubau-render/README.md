@@ -49,7 +49,7 @@ Nötig sind three.js 0.180.0, ffmpeg und für Schritt 3 Python mit numpy und Pil
 | Wann welche Tageszeit erscheint | `src/lib/daylight.js` |
 | Wann welche Ansicht erscheint | `src/layouts/neubau/scenes.js` |
 
-Bei einem neuen Blickwinkel liegt die Moschee woanders im Bild. Dann passen womöglich Uhr und Datum im Layout nicht mehr daneben. Im Gebetsraum liegt auf dem Bildschirm über dem Mihrab die laufende Anzeige der App: Wer dort Kamera oder Bildschirm (`SCREEN` in `hall/room.js`) verschiebt, muss `HALL_SCREEN` in `facade.js` mit ändern.
+Bei einem neuen Blickwinkel liegt die Moschee woanders im Bild. Dann passen womöglich Uhr und Datum im Layout nicht mehr daneben. Im Gebetsraum legt die App über den Bildschirm am Mihrab ihre Tafel mit Vers oder Hadith: Wer dort Kamera oder Bildschirm (`SCREEN` in `hall/room.js`) verschiebt, muss `HALL_SCREEN` in `facade.js` mit ändern.
 
 Das Fensterband wird einmal je Tageszeit gerendert und in alle vier Ansichten eingesetzt. So bleibt es beim Wechsel exakt stehen.
 

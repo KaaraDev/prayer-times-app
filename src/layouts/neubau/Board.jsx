@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { FitLine } from "@/components/FitLine";
 import { MoonPhase } from "@/components/MoonPhase";
-import { WeatherBadge } from "@/components/WeatherBadge";
+import { WeatherIcon } from "@/components/WeatherIcon";
 import { getMoonPhaseName } from "@/lib/moon";
 import { LABELS, PRAYER_ORDER } from "@/lib/prayerTimes";
 import dayjs, { fmt } from "@/lib/time";
@@ -10,8 +10,7 @@ import { HEIGHT, PANES, WIDTH, arcPath } from "./facade";
 
 const TEXT_SHADOW = { textShadow: "0 2px 12px rgba(3,19,31,0.55)" };
 
-// Alles, was vor dem Bild steht: Uhr, Datum und die sechs Zeiten in den
-// Fenstern. Der Bildschirm im Gebetsraum zeigt dasselbe noch einmal klein.
+// Alles, was vor dem Bild steht: Uhr, Datum und die sechs Zeiten in den Fenstern
 export function Board({ view }) {
   return (
     <>
@@ -97,27 +96,54 @@ function DateBlock({ view }) {
       <FitLine className="text-[54px] font-semibold leading-[64px]">{now.format("dddd, D. MMMM")}</FitLine>
       <FitLine className="text-[54px] font-semibold leading-[64px] text-[color:var(--gold)]">{hijriText}</FitLine>
       {specialDay ? (
-        <SpecialDay specialDay={specialDay} tz={view.config.tz} />
-      ) : (
-        <div className="mt-[14px] flex items-center justify-end gap-10 whitespace-nowrap text-[42px] font-medium leading-none">
-          <span className="flex items-center gap-4">
-            <MoonPhase size={56} phase={moonPhase} variant={moonDesign} still />
-            {getMoonPhaseName(moonPhase)}
-          </span>
-          <WeatherBadge weather={weather} iconSize="h-12 w-12" textSize="text-[42px]" />
+        <div className="mt-[10px] flex items-center justify-end gap-8">
+          {weather && <Temperature weather={weather} iconSize="h-[72px] w-[72px]" textSize="text-[48px]" />}
+          <SpecialDay specialDay={specialDay} tz={view.config.tz} />
         </div>
+      ) : (
+        <FitLine className="mt-[4px] text-[42px] font-medium leading-none">
+          <span className="flex items-center gap-9">
+            <span className="flex items-center gap-4">
+              <MoonPhase size={56} phase={moonPhase} variant={moonDesign} still />
+              {getMoonPhaseName(moonPhase)}
+            </span>
+            {weather && <Temperature weather={weather} />}
+            {weather?.change && <WeatherChange change={weather.change} />}
+          </span>
+        </FitLine>
       )}
     </div>
   );
 }
 
-// Kandil oder Bayram an der Stelle von Mond und Wetter
+// Wetter ohne Worte, damit es aus der Ferne auf einen Blick zu erfassen ist:
+// großes Symbol und Temperatur
+function Temperature({ weather, iconSize = "h-[92px] w-[92px]", textSize = "text-[64px]" }) {
+  return (
+    <span className={`flex items-center gap-3 whitespace-nowrap font-semibold leading-none tracking-[-0.02em] tabular-nums ${textSize}`}>
+      <WeatherIcon kind={weather.kind} night={weather.night} still className={iconSize} />
+      {weather.temp}
+    </span>
+  );
+}
+
+// Nur wenn Regen, Schnee oder Gewitter kommt oder aufhört: was dann ist, und ab wann
+function WeatherChange({ change }) {
+  return (
+    <span className="-ml-3 flex items-center gap-2 border-l-[3px] border-white/35 pl-5 tabular-nums">
+      <WeatherIcon kind={change.kind} night={change.night} still className="h-[72px] w-[72px]" />
+      {change.from}
+    </span>
+  );
+}
+
+// Kandil oder Bayram an der Stelle von Mond und Wettervorhersage
 function SpecialDay({ specialDay, tz }) {
   const { type, title, daysLeft, isToday, sabahDateTime, prayerDateTime } = specialDay;
   const countdown = isToday ? "heute" : `noch ${daysLeft} ${daysLeft === 1 ? "Tag" : "Tage"}`;
 
   return (
-    <div className="mt-[10px] border-r-[6px] border-[color:var(--gold)] pr-5">
+    <div className="min-w-0 border-r-[6px] border-[color:var(--gold)] pr-5">
       <FitLine className="text-[44px] font-semibold leading-[50px]">
         {title.split("\n")[0]} <span className="font-medium text-[color:var(--ink-soft)]">· {countdown}</span>
       </FitLine>

@@ -4,13 +4,14 @@ import { getMoonPhaseName } from "@/lib/moon";
 import { fmt } from "@/lib/time";
 import { MoonPhase } from "./MoonPhase";
 import { SpecialDayPanel } from "./SpecialDayPanel";
+import { WeatherIcon } from "./WeatherIcon";
 
-// Inhalt des Seitenpanels (Aurora): Mond + Hijri-Datum, darunter
+// Inhalt des Seitenpanels (Aurora): Mond + Hijri-Datum und Wetter, darunter
 // religiöser Tag, Vers/Hadith oder Iqama-Zeit
 export function SidePanelContent({ view, moonSize }) {
   const {
     config, hijriText, specialDay, quote, quoteFontSize,
-    currentLabel, iqamaTime, showIqama, moonDesign, moonPhase,
+    currentLabel, iqamaTime, showIqama, moonDesign, moonPhase, weather,
   } = view;
 
   return (
@@ -21,6 +22,15 @@ export function SidePanelContent({ view, moonSize }) {
           <span className="text-base uppercase tracking-[0.2em] text-[color:var(--ink-soft)] mb-1" lang="de">{getMoonPhaseName(moonPhase)}</span>
           <span className="text-3xl font-medium text-[color:var(--accent)] leading-tight whitespace-nowrap">{hijriText}</span>
         </div>
+        {weather && (
+          <div className="ml-auto flex items-center gap-5 pr-4 whitespace-nowrap">
+            <WeatherIcon kind={weather.kind} night={weather.night} className="h-[120px] w-[120px]" />
+            <div className="flex flex-col">
+              <span className="text-6xl font-medium leading-none tabular-nums">{weather.temp}</span>
+              <span className="mt-2 text-3xl font-medium leading-tight text-[color:var(--ink-soft)]" lang="de">{weather.text}</span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="h-px w-full bg-[var(--surface-border)] shrink-0" />

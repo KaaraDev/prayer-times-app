@@ -200,7 +200,7 @@ export function buildRoom(names) {
   }
 
   // The screen with the prayer times, hung on the wall over the mihrab. The app
-  // lays its own live picture over it (HALL_SCREEN in facade.js).
+  // lays its verse panel over it (HALL_SCREEN in facade.js).
   function screen() {
     const { out, y, w, h } = SCREEN, P = (a, b, c) => mul(wall.qibla.clone(), at(a, b, out + c)), slim = (x, d) => { const o = [w / 2 + x, h / 2 + x], s = new THREE.Shape(pathOf([[-o[0], -o[1]], [o[0], -o[1]], [o[0], o[1]], [-o[0], o[1]]])), q = [o[0] - d, o[1] - d]; s.holes.push(new THREE.Path(pathOf([[-q[0], -q[1]], [-q[0], q[1]], [q[0], q[1]], [q[0], -q[1]]]))); return s; };
     kit.add("black", box(w + .06, h + .06, .06), P(0, y, -.035)); kit.add("screen", new THREE.PlaneGeometry(w, h), P(0, y, -.004), { uv: "own" }); kit.add("gold", extrude(slim(.05, .025), .075), P(0, y, -.07));

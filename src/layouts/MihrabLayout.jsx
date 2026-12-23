@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
-import { AnimatedWeatherWidget } from "@/components/AnimatedWeatherWidget";
 import { ContentBand } from "@/components/ContentBand";
 import { FitLine } from "@/components/FitLine";
 import { MoonPhase } from "@/components/MoonPhase";
+import { WeatherIcon } from "@/components/WeatherIcon";
 import { getMoonPhaseName } from "@/lib/moon";
 import { LABELS, PRAYER_ORDER, startText } from "@/lib/prayerTimes";
 import { GLASS } from "@/lib/themes";
@@ -95,7 +95,6 @@ export function MihrabLayout({ view }) {
                 <span className="text-3xl uppercase tracking-[0.2em] text-[color:var(--ink-soft)]" lang="de">{getMoonPhaseName(moonPhase)}</span>
                 <FitLine className="text-6xl font-medium text-[color:var(--accent)] leading-tight">{hijriText}</FitLine>
               </div>
-              {weather && <div className="ml-8 shrink-0"><AnimatedWeatherWidget weather={weather} /></div>}
             </div>
             <div className="shrink-0 text-9xl font-medium tabular-nums leading-[1.05] flex items-baseline drop-shadow-[0_0_24px_var(--accent-glow)] pb-1">
               {now.format("HH:mm")}
@@ -145,6 +144,7 @@ export function MihrabLayout({ view }) {
                 </p>
               </div>
             </div>
+            {weather && <Weather weather={weather} />}
           </div>
 
           {/* Inhalts-Band */}
@@ -153,6 +153,18 @@ export function MihrabLayout({ view }) {
           </div>
         </main>
       </div>
+    </div>
+  );
+}
+
+// Wetter rechts neben der Nische
+function Weather({ weather: { kind, night, temp, text, range } }) {
+  return (
+    <div className="absolute right-0 top-1/2 flex w-[330px] -translate-y-1/2 flex-col items-center whitespace-nowrap text-center">
+      <WeatherIcon kind={kind} night={night} className="h-[180px] w-[180px]" />
+      <span className="mt-2 text-8xl font-medium leading-none tabular-nums">{temp}</span>
+      <FitLine lang="de" className="mt-4 text-4xl font-medium leading-tight text-[color:var(--accent)]">{text}</FitLine>
+      {range && <span className="mt-2 text-3xl leading-tight text-[color:var(--ink-soft)] tabular-nums">↑{range.max} ↓{range.min}</span>}
     </div>
   );
 }

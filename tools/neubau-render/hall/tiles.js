@@ -80,7 +80,7 @@ function inscription(text, w, h, { round = false } = {}) {
   for (const c of [g, e]) c.restore(); return merge(g, e);
 }
 
-// The screen by the mihrab: only its glow, the app lays the live times over it.
+// The screen by the mihrab: only its glow, the app lays its verse panel over it.
 function screen() { const g = layer("#0a2c33"), l = g.createLinearGradient(0, 0, S, S); l.addColorStop(0, "#0c3a44"); l.addColorStop(1, "#06222a"); g.fillStyle = l; g.fillRect(0, 0, S, S); return merge(g, null); }
 
 export async function drawMaps() {
