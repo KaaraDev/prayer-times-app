@@ -48,6 +48,7 @@ export default function App() {
     remaining: prayer.remaining,
     progressPct: prayer.progressPct,
     sabahTime: prayer.sabahTime,
+    nextSabahTime: prayer.nextSabahTime,
     iqamaTime: prayer.iqamaTime,
     showIqama: prayer.showIqama,
     hijriText: calendar?.[todayIso]?.hijri || "--",

@@ -1,10 +1,11 @@
-// Kuratierte Auswahl bekannter, für die Anzeige geeigneter Koranverse (Surah:Ayah).
-// Ersetzt die vollständig zufällige Auswahl (1-6236) durch eine handverlesene Liste.
-// Nur kurze Verse (max. ~50 Wörter), damit sie gut lesbar auf dem Display Platz finden.
-const CURATED_AYAHS = [
-  "2:152", "2:153", "2:186", "13:28", "20:8", "20:14", "29:45", "31:17",
-  "33:41", "39:53", "51:56", "65:3", "87:14", "87:15", "94:5",
-  "103:1", "103:2", "103:3",
+// Kuratierte Auswahl bekannter, für die Anzeige geeigneter Koranverse (Sure:Ayah
+// oder Sure:von-bis). Nur Stellen, die für sich allein einen vollständigen Satz
+// ergeben, und höchstens rund 250 Zeichen, damit sie groß genug lesbar bleiben.
+export const CURATED_AYAHS = [
+  "2:110", "2:152", "2:153", "2:186", "2:261", "2:277", "3:31", "4:103", "6:162",
+  "13:28", "16:97", "16:128", "20:8", "20:14", "20:132", "22:77", "24:56", "25:63",
+  "29:45", "30:21", "33:41-42", "39:53", "42:43", "46:13", "49:10", "51:56",
+  "62:10", "64:11", "73:8", "87:14-15", "93:4-5", "94:5-6", "99:7", "103:1-3", "112:1-4",
 ];
 
 // Kuratierte Hadith-IDs von hadeethenc.com (Kategorie "Guter Charakter und Benehmen"),
@@ -28,9 +29,12 @@ async function fetchJson(url, signal) {
 async function fetchHadith(signal) {
   const data = await fetchJson(`https://hadeethenc.com/api/v1/hadeeths/one/?language=de&id=${pickRandom(CURATED_HADITHS)}`, signal);
   if (!data.title) throw new Error("Hadith ohne Text");
-  const text = data.title.replace(/^[„"‚'‘]+/, "").replace(/[""''"“”]+$/, "").trim();
-  return { text, ref: shortHadithSource(data.attribution) };
+  return { text: cleanHadith(data.title), ref: shortHadithSource(data.attribution) };
 }
+
+// Die Quelle setzt Anführungszeichen uneinheitlich und manchmal nur am Ende
+const cleanHadith = (title) =>
+  title.trim().replace(/^[„"‚'‘“]+/, "").replace(/["'“”‘’]+$/, "").replace(/>\s*([^<>]+?)\s*</g, "„$1“").replace(/\s+/g, " ").trim();
 
 // "Überliefert von at-Tirmidhi, an-Nasai in seinem Werk al-Kubra und ibn Majah"
 // -> "Hadith · at-Tirmidhi u. a.", damit die Quelle in eine Zeile passt.
@@ -46,9 +50,12 @@ export function shortHadithSource(attribution) {
 }
 
 async function fetchAyah(signal) {
-  const { status, data } = await fetchJson(`https://api.alquran.cloud/v1/ayah/${pickRandom(CURATED_AYAHS)}/de.bubenheim`, signal);
-  if (status !== "OK") throw new Error("Vers nicht verfügbar");
-  return { text: data.text, ref: `${data.surah.englishName} (${data.surah.number}:${data.numberInSurah})` };
+  const [surah, verses] = pickRandom(CURATED_AYAHS).split(":");
+  const [first, last = first] = verses.split("-");
+  const range = `offset=${first - 1}&limit=${last - first + 1}`;
+  const { status, data } = await fetchJson(`https://api.alquran.cloud/v1/surah/${surah}/de.bubenheim?${range}`, signal);
+  if (status !== "OK" || !data.ayahs?.length) throw new Error("Vers nicht verfügbar");
+  return { text: data.ayahs.map((ayah) => ayah.text.trim()).join(" "), ref: `${data.englishName} (${surah}:${verses.replace("-", "–")})` };
 }
 
 // 40 % Hadith, 60 % Koranvers. Fällt die Hadith-API aus, wird ein Vers geladen.

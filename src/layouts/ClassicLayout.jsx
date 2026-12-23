@@ -101,7 +101,7 @@ function Header({ view }) {
 }
 
 function CountdownCard({ view }) {
-  const { config, upcoming, remaining, progressPct, sabahTime, hijriText, moonDesign, moonPhase } = view;
+  const { config, upcoming, remaining, progressPct, nextSabahTime, hijriText, moonDesign, moonPhase } = view;
 
   return (
     <Card className={`col-span-8 rounded-[55px] ${GLASS} border-t-[color:var(--accent)] border-t-8 flex flex-col`}>
@@ -119,10 +119,10 @@ function CountdownCard({ view }) {
         </div>
 
         <div className="absolute top-6 right-10 z-10 w-[42%] max-w-[340px] flex flex-col items-center justify-center gap-3 bg-[var(--surface-2)] px-6 py-4 rounded-[40px] border border-[color:var(--surface-border)] shadow-inner">
-          <FajrAnalogClock size={140} time={sabahTime} tz={config.tz} />
+          <FajrAnalogClock size={140} time={nextSabahTime} tz={config.tz} />
           <div className="flex flex-col items-center text-center text-[color:var(--accent)] min-w-0">
             <span className="text-2xl font-semibold uppercase tracking-[0.08em] text-[color:var(--ink)] mb-1">Sabah / Fajr Farz</span>
-            <span className="text-5xl font-medium leading-tight tabular-nums">{fmt(sabahTime, config.tz)}</span>
+            <span className="text-5xl font-medium leading-tight tabular-nums">{fmt(nextSabahTime, config.tz)}</span>
           </div>
         </div>
 

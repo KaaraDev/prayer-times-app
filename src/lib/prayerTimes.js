@@ -43,9 +43,10 @@ export function getPrayerState({ now, calendar, config }) {
   const times = getTimesForDate(today, { calendar, config });
 
   const nextKey = PRAYER_ORDER.find((k) => times[k].isAfter(now));
+  const tomorrow = nextKey ? null : getTimesForDate(addDays(today, 1), { calendar, config });
   const upcoming = nextKey
     ? { key: nextKey, t: times[nextKey], isTomorrow: false }
-    : { key: "fajr", t: getTimesForDate(addDays(today, 1), { calendar, config }).fajr, isTomorrow: true };
+    : { key: "fajr", t: tomorrow.fajr, isTomorrow: true };
 
   // Zwischen Mitternacht und İmsak läuft noch das Yatsı des Vortags
   const currentKey = PRAYER_ORDER.findLast((k) => !times[k].isAfter(now));
@@ -53,7 +54,8 @@ export function getPrayerState({ now, calendar, config }) {
     ? { key: currentKey, start: times[currentKey] }
     : { key: "isha", start: getTimesForDate(addDays(today, -1), { calendar, config }).isha };
 
-  const sabahTime = times.sunrise.subtract(SABAH_MINUTES_BEFORE_SUNRISE, "minute");
+  const sabahOf = ({ sunrise }) => sunrise.subtract(SABAH_MINUTES_BEFORE_SUNRISE, "minute");
+  const sabahTime = sabahOf(times);
   const iqamaOffset = config.iqama[upcoming.key];
   const elapsed = now.diff(current.start) / upcoming.t.diff(current.start);
 
@@ -67,6 +69,7 @@ export function getPrayerState({ now, calendar, config }) {
     remaining: formatCountdown(upcoming.t.diff(now)),
     progressPct: Math.min(100, Math.max(0, elapsed * 100)),
     sabahTime,
+    nextSabahTime: tomorrow ? sabahOf(tomorrow) : sabahTime, // nach Yatsı schon das von morgen
     iqamaTime: upcoming.key === "sunrise" ? sabahTime : upcoming.t.add(iqamaOffset || 0, "minute"),
     // Ohne eigene Iqama-Zeit wird stattdessen ein Vers/Hadith gezeigt
     showIqama: upcoming.key === "sunrise" || iqamaOffset !== 0,

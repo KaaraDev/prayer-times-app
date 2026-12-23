@@ -30,6 +30,13 @@ describe("getPrayerState", () => {
     expect(s.highlightedNextKey).toBeNull();
   });
 
+  it("takes the next Sabah time from tomorrow once Yatsı has begun", () => {
+    const sabahBefore = (iso) => dayjs.tz(`${iso} ${calendar[iso].sunrise}`, "Europe/Berlin").subtract(45, "minute").toISOString();
+    expect(at("2026-10-01 13:00").nextSabahTime.toISOString()).toBe(sabahBefore("2026-10-01"));
+    expect(at("2026-10-01 23:00").nextSabahTime.toISOString()).toBe(sabahBefore("2026-10-02"));
+    expect(at("2026-10-01 23:00").sabahTime.toISOString()).toBe(sabahBefore("2026-10-01"));
+  });
+
   it("keeps yesterday's isha as current prayer between midnight and fajr", () => {
     const s = at("2026-12-23 02:00");
     expect(s.current.key).toBe("isha");
