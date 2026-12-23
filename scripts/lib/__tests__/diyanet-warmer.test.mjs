@@ -10,7 +10,7 @@ vi.mock("../diyanet-source.mjs", async () => {
 });
 
 const { fetchDiyanetHtml } = await import("../diyanet-source.mjs");
-const { runDiyanetWarmerOnce } = await import("../diyanet-warmer.mjs");
+const { runDiyanetWarmerOnce, startDiyanetWarmer } = await import("../diyanet-warmer.mjs");
 const { readJsonSafe, STABLE_FILENAME } = await import("../diyanet-store.mjs");
 
 function fullYearHtml(year) {
@@ -84,5 +84,16 @@ describe("runDiyanetWarmerOnce", () => {
     expect(a).toEqual(b);
 
     await fs.rm(dir2, { recursive: true, force: true });
+  });
+});
+
+describe("startDiyanetWarmer", () => {
+  it.each([[true, true], [false, false]])("keepAlive=%s -> timer keeps the process running: %s", (keepAlive, expected) => {
+    fetchDiyanetHtml.mockReset().mockRejectedValue(new Error("offline"));
+    const spy = vi.spyOn(globalThis, "setInterval");
+    const stop = startDiyanetWarmer({ dirs: ["unused"], keepAlive, log: () => {} });
+    expect(spy.mock.results[0].value.hasRef()).toBe(expected);
+    stop();
+    spy.mockRestore();
   });
 });

@@ -85,4 +85,17 @@ describe("filesystem-backed store", () => {
     const data = await readJsonSafe(path.join(dir, "does-not-exist.json"));
     expect(data).toEqual({});
   });
+
+  it("keeps a copy of a corrupt file instead of silently discarding it", async () => {
+    const file = path.join(dir, STABLE_FILENAME);
+    await fs.writeFile(file, '{"2026-01-01": {');
+    await updateStableFile(dir, { "2026-01-02": { fajr: "06:18" } });
+    expect(await readJsonSafe(file)).toEqual({ "2026-01-02": { fajr: "06:18" } });
+    expect(await fs.readFile(`${file}.corrupt`, "utf8")).toBe('{"2026-01-01": {');
+  });
+
+  it("does not treat an unreadable file as empty", async () => {
+    await fs.mkdir(path.join(dir, STABLE_FILENAME)); // reading a directory fails with EISDIR
+    await expect(updateStableFile(dir, { "2026-01-02": { fajr: "06:18" } })).rejects.toThrow();
+  });
 });

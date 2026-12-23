@@ -31,15 +31,13 @@ export async function runDiyanetWarmerOnce({ dirs, url = DIYANET_URL } = {}) {
     return { ok: false, reason: "not-enough-rows", dayCount };
   }
 
-  const results = await Promise.all(dirs.map((dir) => updateStableFile(dir, rows)));
-  const archiveResults = await updateArchive(path.join(dirs[0], ARCHIVE_DIRNAME), rows);
-
-  return {
-    ok: true,
-    dayCount,
-    stable: results,
-    archive: archiveResults,
-  };
+  try {
+    const stable = await Promise.all(dirs.map((dir) => updateStableFile(dir, rows)));
+    const archive = await updateArchive(path.join(dirs[0], ARCHIVE_DIRNAME), rows);
+    return { ok: true, dayCount, stable, archive };
+  } catch (e) {
+    return { ok: false, reason: "store-failed", error: String(e?.message || e) };
+  }
 }
 
 export function formatResult(result) {
@@ -56,7 +54,17 @@ export function formatResult(result) {
 
 // Runs once immediately, then on a fixed interval, forever. Failures are
 // caught per-tick so one bad fetch never kills the background job.
-export function startDiyanetWarmer({ dirs, intervalMs = DEFAULT_INTERVAL_MS, log = console.log } = {}) {
+//
+// keepAlive: whether the timer alone keeps the Node process running. Inside
+// Vite the server does that (and the timer must not block its shutdown); the
+// standalone daemon has nothing else, so without it the process would exit
+// right after the first tick.
+export function startDiyanetWarmer({
+  dirs,
+  intervalMs = DEFAULT_INTERVAL_MS,
+  log = console.log,
+  keepAlive = false,
+} = {}) {
   const tick = async () => {
     try {
       const result = await runDiyanetWarmerOnce({ dirs });
@@ -68,6 +76,6 @@ export function startDiyanetWarmer({ dirs, intervalMs = DEFAULT_INTERVAL_MS, log
 
   tick();
   const timer = setInterval(tick, intervalMs);
-  timer.unref?.();
+  if (!keepAlive) timer.unref?.();
   return () => clearInterval(timer);
 }

@@ -38,7 +38,7 @@ export default defineConfig({
   plugins: [react(), diyanetWarmerPlugin()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });

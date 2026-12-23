@@ -8,11 +8,22 @@ import path from "node:path";
 export const STABLE_FILENAME = "diyanet-geislingen.json";
 export const ARCHIVE_DIRNAME = "diyanet-archive";
 
+// A missing file is simply empty. Any other read error (e.g. locked by another
+// process) must propagate: treating it as "empty" would make the next write
+// replace years of accumulated history with just the latest scrape.
 export async function readJsonSafe(filePath) {
+  let raw;
   try {
-    const raw = await fs.readFile(filePath, "utf8");
+    raw = await fs.readFile(filePath, "utf8");
+  } catch (e) {
+    if (e.code === "ENOENT") return {};
+    throw e;
+  }
+  try {
     return JSON.parse(raw);
   } catch {
+    // Corrupt JSON can't be merged; keep a copy and rebuild from the next scrape.
+    await fs.copyFile(filePath, `${filePath}.corrupt`);
     return {};
   }
 }
@@ -22,8 +33,13 @@ export async function readJsonSafe(filePath) {
 export async function atomicWriteJson(filePath, data) {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), "utf8");
-  await fs.rename(tmpPath, filePath);
+  try {
+    await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), "utf8");
+    await fs.rename(tmpPath, filePath);
+  } catch (e) {
+    await fs.rm(tmpPath, { force: true });
+    throw e;
+  }
 }
 
 // Upsert: new rows win on conflicting dates, everything else is kept as-is.

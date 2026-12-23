@@ -46,16 +46,25 @@ async function fetchWithTimeout(url, { timeoutMs = 25000 } = {}) {
 }
 
 async function fetchViaCurl(url) {
-  const { stdout } = await execFileAsync("curl", [
-    "-L",
-    "-A",
-    USER_AGENT,
-    "-H",
-    "Accept-Language: de-DE,de;q=0.9,en;q=0.8,tr;q=0.7",
-    "-H",
-    "Cache-Control: no-cache",
-    url,
-  ]);
+  const { stdout } = await execFileAsync(
+    "curl",
+    [
+      "--fail",
+      "--silent",
+      "--show-error",
+      "--max-time",
+      "60",
+      "-L",
+      "-A",
+      USER_AGENT,
+      "-H",
+      "Accept-Language: de-DE,de;q=0.9,en;q=0.8,tr;q=0.7",
+      "-H",
+      "Cache-Control: no-cache",
+      url,
+    ],
+    { maxBuffer: 32 * 1024 * 1024 } // a full-year page can exceed Node's 1 MiB default
+  );
   return stdout;
 }
 
@@ -65,7 +74,7 @@ export async function fetchDiyanetHtml(url = DIYANET_URL, { tries = 4 } = {}) {
   for (let i = 1; i <= tries; i++) {
     try {
       return await fetchWithTimeout(url);
-    } catch (e) {
+    } catch {
       if (i === tries) break;
       await sleep(1200 * i);
     }

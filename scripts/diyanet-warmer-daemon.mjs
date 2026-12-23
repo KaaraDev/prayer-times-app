@@ -23,5 +23,6 @@ const dirs = [publicDir, ...(fssync.existsSync(distDir) ? [distDir] : [])];
 console.log(`[diyanet] warmer daemon starting, keeping in sync: ${dirs.join(", ")}`);
 startDiyanetWarmer({
   dirs,
+  keepAlive: true,
   log: (msg) => console.log(`[diyanet] ${msg}`),
 });
