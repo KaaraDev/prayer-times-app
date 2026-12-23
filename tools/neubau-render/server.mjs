@@ -12,7 +12,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const THREE_VERSION = "0.180.0"; // studio.js ändert Shader-Bausteine genau dieser Version
 
 const THREE = [
-  process.env.THREE_DIR,
+  process.env.THREE_DIR && path.resolve(process.env.THREE_DIR),
   path.join(APP, "node_modules/three"),
   path.resolve(APP, "../mescid-website/node_modules/three"),
 ].find((dir) => {
@@ -43,8 +43,8 @@ function resolveFile(pathname) {
 }
 
 function save(req, res, name) {
-  // Nur die eigene Seite darf schreiben, und nur <tageszeit>.png
-  if (req.headers.origin !== ORIGIN || !/^[a-z]+$/.test(name ?? "")) {
+  // Nur die eigene Seite darf schreiben, und nur <ansicht>_<tageszeit>.png
+  if (req.headers.origin !== ORIGIN || !/^[a-z0-9_]+$/.test(name ?? "")) {
     res.writeHead(403).end("nicht erlaubt");
     return;
   }

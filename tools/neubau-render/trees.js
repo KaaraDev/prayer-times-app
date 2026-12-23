@@ -51,3 +51,17 @@ export function conifer({ height = 12, count = 900, size = .8, tint = [.1, .17, 
   const blobs = []; for (let i = 0; i < 13; i++) { const t = i / 12, r = height * .17 * (1 - t * .9); for (let k = 0; k < (t < .7 ? 3 : 1); k++) { const a = rnd() * 6.28, o = t < .7 ? r * .55 : 0; blobs.push({ c: V(Math.cos(a) * o, height * (.12 + .84 * t), Math.sin(a) * o), r: r * .75 + .12 }); } }
   return { leaves: cards(blobs, count, size, { p: V(0, height * .45, 0), lo: height * .06, h: height }, tint), wood: null };
 }
+
+// Ein Meter geschnittene Hecke aus Blättern, Höhe und Breite in Metern.
+export function hedgePiece({ height = 1, width = .85, count = 520, size = .085, tint = [.13, .25, .08] } = {}) {
+  const pos = [], nor = [], uv = [], col = [], q = new THREE.Quaternion(), e = new THREE.Euler(), faces = [[1, 0, height], [-1, 0, height], [0, 1, width]], total = 2 * height + width;
+  for (const [nx, ny, span] of faces) for (let i = 0; i < count * span / total; i++) {
+    const s = rnd() - .5, t = rnd(), out = V(nx, ny, (rnd() - .5) * .5).add(V((rnd() - .5) * .7, .25, 0)).normalize(), bump = .04 * Math.sin(s * 6.283) + (rnd() - .7) * .09;
+    const p = ny ? V((t - .5) * width, height + bump, s) : V(nx * (width / 2 + bump), t * height, s), v = (.5 + .5 * Math.min(1, p.y / height)) * (.75 + rnd() * .5), k = size * (.7 + rnd() * .7); q.setFromEuler(e.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28));
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => V(x * k, y * k, 0).applyQuaternion(q).add(p));
+    for (const [a, u, w] of [[0, 0, 0], [1, 1, 0], [2, 1, 1], [0, 0, 0], [2, 1, 1], [3, 0, 1]]) { pos.push(corners[a].x, corners[a].y, corners[a].z); nor.push(out.x, out.y, out.z); uv.push(u, w); col.push(tint[0] * v, tint[1] * v, tint[2] * v); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}

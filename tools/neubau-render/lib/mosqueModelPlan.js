@@ -57,12 +57,13 @@ export const HALL = {
 export const ANNEX = { depth: 6.5, width: 20, offset: 0, height: 7.2, core: { width: 3.5, height: 8.6 } };
 
 export const MINARET = {
-  radius: 0.95,
-  shaft: 16.4,              // top of the white shaft
-  balcony: [16.4, 17.9],    // the gold şerefe
-  lattice: [17.9, 21.3],    // the green section in gold diamonds
-  spire: [21.5, 27.2],      // the white cone
-  crescent: 28.3            // top of the gold finial
+  radius: 0.76,
+  foot: { radius: 0.95, height: 1.9 },   // the wider base it stands on, on the ground
+  shaft: 16.3,              // top of the white shaft
+  balcony: [16.3, 17.9],    // the gold şerefe
+  lattice: [17.9, 21.1],    // the glazed section in gold diamonds
+  spire: [21.1, 25.8],      // the white cone
+  crescent: 26.9            // top of the crescent
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -159,10 +160,10 @@ export function mosqueOutline(hall = HALL, annex = ANNEX) {
   };
 }
 
-// The minaret rises out of the stair core, at the corner of the entrance
-// building by the hall, on the south-west side.
+// The minaret stands on the ground before the stair core's south-west wall,
+// where it meets the hall; the core's two windows are beside it.
 export function minaretPosition(hall = HALL, annex = ANNEX) {
-  return [-hall.length / 2 - 1.9, annex.offset + annex.width / 2 - annex.core.width / 2];
+  return [-hall.length / 2 - 2, annex.offset + annex.width / 2 + 0.66];
 }
 
 // The middle of the entrance building's end wall, beside the stair core, along
@@ -181,7 +182,7 @@ export const GROUNDS = {
   gazebo: { centre: [4.9, 13.5], radius: 2.3 },
   apron: 2.6,
   plaza: 4.5,     // paving before the end wall, within the forecourt
-  fountain: { centre: [-14, 19.8], radius: 3.9 },
+  fountain: { centre: [-14, 19.8], radius: 2.6 },
   ablution: { count: 6, pitch: 1.05, height: 0.95 },
   canopy: { from: ENTRY_MID - 3.95, to: ENTRY_MID + 3.95, depth: 3.6, height: 2.85 }
 };
@@ -274,14 +275,11 @@ export const HEDGE = [[-25.2, 4.3], [-15.77, 9.33], [6.05, 13.3], [29.99, 12.6],
 // nearest the entrance. The other rows run along the block's west wall and
 // the plot's north-east and east edges.
 export const PARKING = [
-  { start: [-19.23, -6.01], angle: 1.9996, count: 7, aisle: -1, stops: true },   // against the culture block's west wall, in the yard by the Heidenheimer Straße entrance
   { start: [36.61, -60.63], angle: -1.047, count: 3, aisle: 1, width: 6, depth: 2.3 }, // along the plot's north-east edge, parallel to it: the lane by the old hall is too narrow for bays square to it
   { start: [52, -39.4], angle: -1.349, count: 4, aisle: 1, stops: true },         // along the east edge, beside the court
-  { start: [-10.17, -15.76], angle: 0.429, count: 10, aisle: 1, stops: true },    // against the culture building's cut end, from the block's side
-  { start: [-18.84, 4.36], angle: 0.429, count: 13, aisle: -1 },                  // the double row: its half facing the culture building
-  { start: [-5.39, 3.71], angle: 0.429, count: 6, aisle: 1 },                     // and its half facing the street, where the strip is wide enough
-  { start: [23.93, -31.35], angle: 0.429, count: 2, aisle: 1, stops: true, width: 3.5, kind: "accessible" }, // past the forecourt: the accessible bays,
-  { start: [30.3, -34.26], angle: 0.429, count: 3, aisle: 1, stops: true }        // then on along the cut end, the drive from Karl-Benz-Straße as their aisle
+  { start: [-18.84, 4.36], angle: 0.429, count: 10, aisle: -1 },                  // the double row: its half facing the culture building,
+  { start: [3.89, -6.04], angle: 0.429, count: 2, aisle: -1, width: 3.5, kind: "accessible" }, // with the accessible bays nearest the entrance,
+  { start: [-5.39, 3.71], angle: 0.429, count: 6, aisle: 1 }                      // and its half facing the street, where the strip is wide enough
 ];
 
 export function parkingBays(rows = PARKING) {

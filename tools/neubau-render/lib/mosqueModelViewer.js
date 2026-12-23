@@ -16,8 +16,8 @@ import { buildCulture } from "./mosqueModelCulture.js";
 import { buildInterior } from "./mosqueModelInterior.js";
 import { levelRiver, cutRiverChannel, riverBoundary, riverVolume, RIVER_DEPTH } from "./mosqueModelRiver.js";
 
-// The pictures show the mosque in green, as in the design film: no cars, no people.
-const CARS = false, PEOPLE = false;
+// Cars, bikes and the fountain come from forecourt.js; the model's simple figures are too coarse from this near.
+const CARS = false, PEOPLE = false, FOUNTAIN = false, BIKE_STANDS = false;
 
 // The 3D model of the planned mosque on /moschee-projekt: the design film's
 // building (lib/mosqueModelBuilding.js), standing on its real plot at
@@ -823,9 +823,9 @@ function buildSite(data, mats, place, sample, { freeBays = [] } = {}) {
   const insideHedge = insetConvex(parcel, 1.2);
   for (const ring of paving) { const c = clipToConvex(ring, insideHedge); if (c.length > 2) group.add(slab(c, 0.16, 0.3, mats.paving, mats.kerb)); }
   const play = mosque(rect(GROUNDS.playground.from, GROUNDS.playground.to));
-  
+  group.add(slab(play, 0.18, 0.3, mats.rubber, mats.kerb));
 
-  const kit = new Kit(), m4 = () => new THREE.Matrix4(); { const add = kit.add.bind(kit), keep = new Set(["kerbx"]); kit.add = (key, g, m) => (keep.has(key) ? add(key, g, m) : kit); }
+  const kit = new Kit(), m4 = () => new THREE.Matrix4();
   const put = (key, g, x, y, z, ry = 0) => kit.add(key, g, m4().makeTranslation(x, y, z).multiply(m4().makeRotationY(ry)));
   const mosqueAngle = place.angle;
   const inMosque = (x, y, z, ry = 0) => { const [sx, sz] = toSite([x, z], place); return [sx, y, sz, ry + mosqueAngle]; };
@@ -946,7 +946,7 @@ function buildSite(data, mats, place, sample, { freeBays = [] } = {}) {
   // table and benches under a six-sided roof.
   const gz = GROUNDS.gazebo.centre;
   const hex = (r, turn = 0) => Array.from({ length: 6 }, (_, k) => { const a = turn + (k * Math.PI) / 3; return [gz[0] + r * Math.cos(a), gz[1] + r * Math.sin(a)]; });
-  
+  group.add(slab(clip(mosque(hex(2.3))), 0.17, 0.3, mats.paving, mats.kerb));
   for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; T("picket", box(0.12, 2.5, 0.12), [gz[0] + Math.cos(a) * 1.7, gz[1] + Math.sin(a) * 1.7], 1.42); }
   T("fascia", new THREE.ConeGeometry(2.3, 1.1, 6, 1), gz, 3.2, Math.PI / 6);
   T("timber", new THREE.CylinderGeometry(0.6, 0.6, 0.06, 6), gz, 0.92);
@@ -983,7 +983,7 @@ function buildSite(data, mats, place, sample, { freeBays = [] } = {}) {
   for (let x = -L - ANNEX.depth; x <= L; x += 5.4) for (const z of [W + apron - 0.2, -W - apron + 0.2]) {
     const [sx, , sz] = inMosque(x, 0, z); lampsAt.push({ x: sx, z: sz, kind: "bollard" });
   }
-  for (const [x, z] of [[-7.6, 7.7], [-14.9, 6.1], [13.04, -10.21], [-29.1, -6.4], [-33.2, -15.5], [59, -15.2], [57.1, -30.3], [55.5, -37.6], [45.5, -48.5], [39.3, -59.3]]) lampsAt.push({ x, z, kind: "pole" });
+  for (const [x, z] of [[-29.1, -6.4], [-33.2, -15.5], [59, -15.2], [57.1, -30.3], [55.5, -37.6], [45.5, -48.5], [39.3, -59.3]]) lampsAt.push({ x, z, kind: "pole" });
   const heads = [];
   for (const lamp of lampsAt) {
     if (lamp.kind === "bollard") { put("pole", new THREE.CylinderGeometry(0.08, 0.09, 0.9, 10), lamp.x, 0.55, lamp.z); heads.push([lamp.x, 0.95, lamp.z, 0.07]); }
@@ -992,7 +992,7 @@ function buildSite(data, mats, place, sample, { freeBays = [] } = {}) {
   for (const [x, y, z, r] of heads) put("lampHead", new THREE.SphereGeometry(r, 10, 8), x, y, z);
 
   // Bike stands on the plaza, to the left of the canopy.
-  for (let i = 0; i < 5; i++) {
+  if (BIKE_STANDS) for (let i = 0; i < 5; i++) {
     const [sx, , sz, r] = inMosque(-L - ANNEX.depth - 4.2, 0.45, GROUNDS.canopy.from - 1.4 - i * 0.8, 0);
     kit.add("steel", new THREE.TorusGeometry(0.38, 0.03, 6, 18, Math.PI), m4().makeTranslation(sx, 0.16, sz).multiply(m4().makeRotationY(r)));
   }
@@ -1000,32 +1000,34 @@ function buildSite(data, mats, place, sample, { freeBays = [] } = {}) {
   // The şadırvan: an octagonal marble basin with taps all round and stools
   // before them, a column in the middle, under an eight-columned pavilion
   // with a lead-grey dome and a gold crescent, on a raised stone platform.
-  const fc = fountain.centre, oct = (r, turn = 0) => Array.from({ length: 8 }, (_, k) => { const a = turn + (k * Math.PI) / 4; return [fc[0] + r * Math.cos(a), fc[1] + r * Math.sin(a)]; });
-  const base = 0.24;
-  
-  // A piece at angle a round the centre, facing out along a (T turns +z of the piece's frame to the direction).
-  const around = (key, g, a, r, y) => T(key, g, [fc[0] + r * Math.cos(a), fc[1] + r * Math.sin(a)], y, Math.PI / 2 - a);
-  const side = (r, t) => 2 * r * Math.tan(Math.PI / 8) + t * 0.2;
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4;
-    around("marble", box(side(1.8, 1), 0.72, 0.3), a, 1.65, base + 0.36);
-    around("marble", box(side(1.9, 1), 0.08, 0.46), a, 1.68, base + 0.76);
-    around("brass", new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8).rotateX(Math.PI / 2), a, 1.9, base + 0.52);
-    around("brass", new THREE.CylinderGeometry(0.05, 0.05, 0.06, 10), a, 1.9, base + 0.6);
-    around("timber", new THREE.CylinderGeometry(0.19, 0.19, 0.06, 16), a, 2.4, base + 0.44);
-    around("steel", new THREE.CylinderGeometry(0.03, 0.05, 0.41, 8), a, 2.4, base + 0.2);
-    const c = a + Math.PI / 8;
-    around("white", new THREE.CylinderGeometry(0.1, 0.13, 2.9, 12), c, 3.4, base + 1.45);
-    around("fascia", box(side(3.4, 1), 0.32, 0.4), a, 3.2, base + 3.05);
+  if (FOUNTAIN) {
+    const fc = fountain.centre, oct = (r, turn = 0) => Array.from({ length: 8 }, (_, k) => { const a = turn + (k * Math.PI) / 4; return [fc[0] + r * Math.cos(a), fc[1] + r * Math.sin(a)]; });
+    const base = 0.24;
+    group.add(slab(clip(mosque(oct(fountain.radius, Math.PI / 8))), base, 0.35, mats.paving, mats.kerb));
+    // A piece at angle a round the centre, facing out along a (T turns +z of the piece's frame to the direction).
+    const around = (key, g, a, r, y) => T(key, g, [fc[0] + r * Math.cos(a), fc[1] + r * Math.sin(a)], y, Math.PI / 2 - a);
+    const side = (r, t) => 2 * r * Math.tan(Math.PI / 8) + t * 0.2;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      around("marble", box(side(1.8, 1), 0.72, 0.3), a, 1.65, base + 0.36);
+      around("marble", box(side(1.9, 1), 0.08, 0.46), a, 1.68, base + 0.76);
+      around("brass", new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8).rotateX(Math.PI / 2), a, 1.9, base + 0.52);
+      around("brass", new THREE.CylinderGeometry(0.05, 0.05, 0.06, 10), a, 1.9, base + 0.6);
+      around("timber", new THREE.CylinderGeometry(0.19, 0.19, 0.06, 16), a, 2.4, base + 0.44);
+      around("steel", new THREE.CylinderGeometry(0.03, 0.05, 0.41, 8), a, 2.4, base + 0.2);
+      const c = a + Math.PI / 8;
+      around("white", new THREE.CylinderGeometry(0.1, 0.13, 2.9, 12), c, 3.4, base + 1.45);
+      around("fascia", box(side(3.4, 1), 0.32, 0.4), a, 3.2, base + 3.05);
+    }
+    T("water", new THREE.CylinderGeometry(1.6, 1.6, 0.04, 8), fc, base + 0.62, Math.PI / 8);
+    T("marble", new THREE.CylinderGeometry(0.3, 0.38, 1.5, 8), fc, base + 0.75, Math.PI / 8);
+    T("marble", new THREE.CylinderGeometry(0.55, 0.28, 0.24, 8), fc, base + 1.6, Math.PI / 8);
+    T("brass", new THREE.SphereGeometry(0.12, 12, 8), fc, base + 1.8);
+    T("fascia", new THREE.SphereGeometry(3.55, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), fc, base + 3.2, Math.PI / 8);
+    // The same gold finial and crescent as on the mosque, smaller.
+    const [fx, , fz, fr] = inMosque(fc[0], 0, fc[1]);
+    finial(kit, 0, 0, 0, 1.1, 0, m4().makeTranslation(fx, base + 4.95, fz).multiply(m4().makeRotationY(fr)));
   }
-  T("water", new THREE.CylinderGeometry(1.6, 1.6, 0.04, 8), fc, base + 0.62, Math.PI / 8);
-  T("marble", new THREE.CylinderGeometry(0.3, 0.38, 1.5, 8), fc, base + 0.75, Math.PI / 8);
-  T("marble", new THREE.CylinderGeometry(0.55, 0.28, 0.24, 8), fc, base + 1.6, Math.PI / 8);
-  T("brass", new THREE.SphereGeometry(0.12, 12, 8), fc, base + 1.8);
-  T("fascia", new THREE.SphereGeometry(3.55, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), fc, base + 3.2, Math.PI / 8);
-  // The same gold finial and crescent as on the mosque, smaller.
-  const [fx, , fz, fr] = inMosque(fc[0], 0, fc[1]);
-  finial(kit, 0, 0, 0, 1.1, 0, m4().makeTranslation(fx, base + 4.95, fz).multiply(m4().makeRotationY(fr)));
 
   const extra = {
     line: mats.line, accessibleBlue: mats.accessibleBlue, wheelchairSign: mats.wheelchairSign, kerb: mats.kerb, hedge: mats.hedge, timber: mats.timber, slide: new THREE.MeshStandardMaterial({ color: 0x2f8a78, roughness: 0.4 }), pole: mats.pole,

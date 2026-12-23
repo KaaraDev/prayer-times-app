@@ -7,6 +7,7 @@ float calm=1.;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(.8,.6,-.6,.8); for(int i=0;i<7;i++){ s+=a*vn(p); p=m*p*2.03+17.1; a*=.5; } return s; }
+float lowNoise(vec2 p){ return fbm(p+fbm(p*.6)*1.4); }
 float cloudAt(vec2 p){ vec2 w=vec2(fbm(p*.7+uSeed),fbm(p*.7+uSeed+9.2)); float n=fbm(p*vec2(1.,1.35)+1.6*w+uSeed*3.); return n; }
 vec3 skyColour(vec3 d, bool detail){
   float h=max(d.y,0.);
@@ -26,7 +27,10 @@ vec3 skyColour(vec3 d, bool detail){
       float fade=smoothstep(.015,.16,d.y)*mix(1.,.35,smoothstep(.55,.9,d.y)); c=mix(c,cl,a*.92*fade*calm);
     }
     if(uLowCloud>0. && d.y>0.){ // long thin banks near the horizon
-      float az=atan(d.z,d.x); vec2 p=vec2(az*3.2+uSeed,d.y*26.); float n=fbm(p*vec2(1.,1.)+fbm(p*.6)*1.4); float a=smoothstep(.52,.78,n)*exp(-pow((d.y-.17)/.10,2.))*uLowCloud; float lit=pow(toward,2.);
+      float az=atan(d.z,d.x), n=lowNoise(vec2(az*3.2+uSeed,d.y*26.));
+      // Where the angle jumps from pi to -pi the two ends are blended, or the clouds would break off there.
+      float seam=smoothstep(2.4,3.14159265,az); if(seam>0.) n=mix(n,lowNoise(vec2((az-6.2831853)*3.2+uSeed,d.y*26.)),seam);
+      float a=smoothstep(.52,.78,n)*exp(-pow((d.y-.17)/.10,2.))*uLowCloud; float lit=pow(toward,2.);
       c=mix(c,mix(uCloudShade,uCloudLit,.25+.75*lit),a*.8*mix(.5,1.,calm));
     }
   }

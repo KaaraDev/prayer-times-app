@@ -8,13 +8,16 @@ import { createMosqueMaterials } from "./lib/mosqueModelMaterials.js";
 import { buildMosque } from "./lib/mosqueModelBuilding.js";
 import { buildInterior } from "./lib/mosqueModelInterior.js";
 import { buildSurroundings, woodMask } from "./lib/mosqueModelViewer.js";
-import { ANNEX, HALL, minaretPosition, placement } from "./lib/mosqueModelPlan.js";
+import { HALL, minaretPosition, placement } from "./lib/mosqueModelPlan.js";
+import { buildCulturalCentre, atCulture, headLights, uCultureLight } from "./culture.js";
+import { buildForecourt, TREES } from "./forecourt.js";
 import { SKY } from "./sky.glsl.js";
 import { broadleaf, conifer, leafTexture, reseed } from "./trees.js";
 import { PHASES } from "./phases.js";
-export { PHASES };
+import { VIEWS } from "./views.js";
+export { PHASES, VIEWS };
 import { buildBand } from "./band.js";
-import { BAND, OPENINGS } from "/facade.js";
+import { BAND, HEIGHT, OPENINGS, WIDTH, arcY } from "/facade.js";
 
 // Shader errors are long; keep their first line where a script can read it.
 const errors = window.errors = []; const log = console.error; console.error = (...a) => { const t = a.map(String).join(" "), i = t.indexOf("ERROR:"); errors.push(i < 0 ? t.slice(0, 300) : t.slice(i, i + 260)); log(...a); };
@@ -80,6 +83,8 @@ const EW = 256, EH = 128;
 const envRT = new THREE.WebGLRenderTarget(EW, EH, { type: THREE.FloatType, depthBuffer: false });
 const envPass = pass(`${SKY} void main(){ float a=vUv.x*6.2831853, e=(vUv.y-.5)*3.14159265; skyAll(vec3(0.),false); gl_FragColor=vec4(skyAll(vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e)),true),1.); }`, skyU);
 
+// Die Kamera gleicht das Blau des Himmels im Schatten zum Teil aus.
+const fill = (r, g, b) => { const l = r * .3 + g * .5 + b * .2; return [r, g, b].map(c => (c * .6 + l * .4) * 1.45); };
 function readSky() {
   envPass.run(envRT); const px = new Float32Array(EW * EH * 4); renderer.readRenderTargetPixels(envRT, 0, 0, EW, EH, px);
   const w = new Float64Array(EW * EH), rows = new Float64Array(EH); let total = 0;
@@ -90,7 +95,7 @@ function readSky() {
     let s = u * rows[y], x = 0; while (x < EW - 1 && s > w[y * EW + x]) s -= w[y * EW + x++]; const fx = Math.min(1, s / (w[y * EW + x] || 1));
     const a = (x + fx) / EW * 2 * Math.PI, e = ((y + fy) / EH - .5) * Math.PI, i = (y * EW + x) * 4, c = Math.cos(((y + .5) / EH - .5) * Math.PI);
     const solid = (2 * Math.PI / EW) * (Math.PI / EH) * c, density = (w[y * EW + x] / total) / solid;
-    return { dir: V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)), light: [px[i] / density, px[i + 1] / density, px[i + 2] / density] };
+    return { dir: V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)), light: fill(px[i], px[i + 1], px[i + 2]).map(c => c / density) };
   };
 }
 
@@ -103,8 +108,12 @@ function litInside(m) {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; uniform vec3 uInside,uCentre;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ float q=length((vWp-uCentre)*vec3(1.,1.3,1.)); totalEmissiveRadiance+=diffuseColor.rgb*uInside*(.35+.9/(1.+q*q/34.)); }");
   }; m.customProgramCacheKey = () => "inside" + (m.name || ""); return m;
 }
-let mats, town, built, inner, leafMat, coniferMat, woodMat, trees = new THREE.Group();
+const uTown = { value: 0 };
+let cultural, mats, town, built, inner, leafMat, coniferMat, woodMat, plotTrees = [], trees = new THREE.Group();
 const world = new THREE.Group(); scene.add(world);
+
+// A view's camera, in the mosque's frame or in the site's.
+const eyeOf = ({ world, position, target }) => (world ? { position: V(...position), target: V(...target) } : { position: M(...position), target: M(...target) });
 
 function leaves(tex) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .45, side: THREE.DoubleSide, vertexColors: true, roughness: .8, envMapIntensity: .25 }); m.defines = { ...m.defines, LEAF: 1 };
@@ -128,12 +137,17 @@ async function build() {
   const data = await (await fetch("/data/umgebung.json")).json();
   const tx = createMosqueTextures(); for (const t of [tx.roof.map, tx.stone.map, tx.paving.map, tx.asphalt.map]) t.anisotropy = 16;
   mats = createMosqueMaterials(tx);
+  mats.minaretGlass.color.set(0x2f8f9c); mats.gold.roughness = .42;
+  // Its flat face would mirror the dark slopes: satin instead of polished.
+  mats.crescent = new THREE.MeshStandardMaterial({ color: 0xe6bd62, metalness: .35, roughness: .45, emissive: 0xffb54a, emissiveIntensity: .06 });
   mats.annexGlass = new THREE.MeshPhysicalMaterial({ color: 0x2aa9b8, metalness: .8, roughness: .05, emissive: 0x2fd6e4, emissiveIntensity: 0, envMapIntensity: 1.1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   for (const k of ["plaster", "ceiling", "marble", "plinthStone"]) litInside(mats[k]);
   const inside = Object.fromEntries(Object.entries(mats).map(([k, m]) => { if (!m.isMeshStandardMaterial || ["plaster", "ceiling", "marble", "plinthStone", "glass"].includes(k)) return [k, m]; const c = m.clone(); c.name = k; return [k, litInside(c)]; }));
-  town = buildSurroundings(data, mats, { place, woods: false });
+  // Even, fine-grained asphalt: the model's own shows its tiles from this near.
+  { const c = Object.assign(document.createElement("canvas"), { width: 512, height: 512 }), g = c.getContext("2d"), d = g.createImageData(512, 512); for (let i = 0; i < d.data.length; i += 4) { const v = 112 + (hash(i * .37) - .5) * 46 + (hash(i * .11 + 5) > .985 ? 40 : 0); d.data[i] = v; d.data[i + 1] = v + 2; d.data[i + 2] = v + 4; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 3, 1 / 3); t.anisotropy = 16; mats.asphalt.map = t; }
+  town = buildSurroundings(data, mats, { place, woods: false, uniforms: { uNight: uTown } });
   // Its low-poly trees give way to leafy ones.
-  const parts = town.group.children, old = parts[parts.length - 1]; town.group.remove(old);
+  const parts = town.group.children, old = parts[parts.length - 1]; town.group.remove(old, town.culture.group);
   world.add(town.group);
   built = buildMosque(mats); inner = buildInterior(inside);
   const mosque = new THREE.Group(); mosque.add(built.outside, built.roof, inner.group, inner.vault); mosque.applyMatrix4(mosqueM); world.add(mosque);
@@ -144,27 +158,25 @@ async function build() {
 
   // Trees
   reseed(11); leafMat = leaves(leafTexture("broad")); coniferMat = leaves(leafTexture("fir")); woodMat = new THREE.MeshStandardMaterial({ color: 0x4d4033, roughness: 1 });
+  cultural = buildCulturalCentre(mats, leafMat); town.group.add(cultural.group, buildForecourt(mats, leafMat));
   const kinds = {};
   for (let i = 0; i < 3; i++) kinds["near" + i] = { ...broadleaf({ height: 8, tint: [[.31, .5, .14], [.26, .44, .15], [.38, .52, .15]][i] }), mat: leafMat };
   for (let i = 0; i < 3; i++) kinds["far" + i] = { ...broadleaf({ height: 11, count: 620, size: .8, tint: [[.25, .4, .13], [.21, .35, .125], [.31, .42, .13]][i], detail: false }), mat: leafMat };
   for (let i = 0; i < 2; i++) kinds["fir" + i] = { ...conifer({ height: 15, count: 520, size: 1.0, tint: [.15, .27, .12] }), mat: coniferMat };
   { reseed(31); kinds.bush0 = { ...broadleaf({ height: 2.4, count: 1500, size: .17, tint: [.13, .23, .08], detail: false }), mat: leafMat }; plant(town.site.bushes.map(b => ({ x: b.x, z: b.z, y: -.62 * b.h / 1.45, kind: "bush0", scale: b.h / 1.9 })), kinds); }
-  const woods = data.woods || [], woodAt = woodMask(woods), far = [], eye = studio.eye();
-  const heading = eye.target.clone().sub(eye.position).setY(0).normalize();
+  const woods = data.woods || [], woodAt = woodMask(woods), far = [];
   for (let x = -620; x < 620; x += 6.2) for (let z = -620; z < 620; z += 6.2) {
     const jx = x + (hash(x * 3.1 + z) - .5) * 6, jz = z + (hash(z * 1.7 - x) - .5) * 6; if (!woodAt(jx, jz)) continue;
-    const d = V(jx - eye.position.x, 0, jz - eye.position.z), r = d.length(); if (r < 5 || d.dot(heading) / r < Math.cos(48 * DEG)) continue;
     const h = hash(jx * 3 + jz); far.push({ x: jx, z: jz, y: town.sample(jx, jz) - .4, kind: h < .3 ? "fir" + (h < .15 ? 0 : 1) : "far" + Math.floor(h * 97) % 3, scale: 1.0 + hash(jx + jz * 7) * .6 });
   }
   plant(far, kinds, 120, true); world.add(trees);
-  // The mosque stands in green, as in the design film: no neighbours, no car park.
-  town.group.traverse(o => { if (o.name === "Neighbours" || o === town.culture.group) o.visible = false; });
   mats.roof.color.set(0xdfe6ea); mats.roof.envMapIntensity = .7; town.group.traverse(o => { if (o.name === "Terrain") o.material.color.setRGB(.42, .5, .34); });
-  mats.asphalt.map = mats.lawn.map; mats.asphalt.color.set(0xffffff);
-  const belt = [], view = eye.target.clone().sub(eye.position).setY(0).normalize(), across = V(-view.z, 0, view.x);
-  for (let i = 0; i < 190; i++) { const u = -125 + hash(i * 2.3 + 1) * 250, d = 104 + Math.pow(hash(i * 4.1 + 2), .8) * 95 - (Math.abs(u) > 38 ? 26 * hash(i * 8.8) : 0), p = eye.position.clone().addScaledVector(view, d).addScaledVector(across, u); belt.push({ x: p.x, z: p.z, y: town.sample(p.x, p.z) - .3, kind: "near" + i % 3, scale: .85 + hash(i * 3.3) * .75 }); }
-  { const f = 540 / Math.tan(studio.cam.fov / 2 * DEG), [sx, sy] = studio.cam.shift; studio.band = buildBand({ eye: eye.position, view, across, f, pp: [960 + sx * 1920, 540 + sy * 1080], mats }); world.add(studio.band.group); }
-  plant(belt.concat(studio.extraTrees.map(([u, d, k, s]) => { const p = eye.position.clone().addScaledVector(view, d).addScaledVector(across, u); if (d < 90) studio.treeLights.push(V(p.x, .1, p.z).addScaledVector(view, -13)); return { x: p.x, z: p.z, y: .1, kind: k, scale: s }; })), kinds, 60);
+  // The town's own trees, and those planned on the plot.
+  plant((data.trees || []).map(([x, z], i) => ({ x, z, y: town.sample(x, z) - .2, kind: "near" + i % 3, scale: .95 + hash(i) * .4 })), kinds, 60);
+  plotTrees = town.site.trees.map(([x, z], i) => { const before = trees.children.length; plant([{ x, z, y: .1, kind: "near" + i % 3, scale: .8 }], kinds); return trees.children.slice(before); });
+  plant(TREES.map(([x, z, scale], i) => ({ x, z, y: Math.max(0, town.sample(x, z)) - .1, kind: "near" + i % 3, scale })), kinds, 40);
+  // The band with the prayer times, before the camera of its own view.
+  { const { fov, shift: [sx, sy] } = VIEWS.band, eye = eyeOf(VIEWS.band), view = eye.target.clone().sub(eye.position).setY(0).normalize(), across = V(-view.z, 0, view.x), f = 540 / Math.tan(fov / 2 * DEG); studio.band = buildBand({ eye: eye.position, view, across, f, pp: [960 + sx * 1920, 540 + sy * 1080], mats }); studio.band.group.visible = false; world.add(studio.band.group); }
   world.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); world.updateMatrixWorld(true);
 }
 
@@ -182,17 +194,25 @@ function nightList(p) {
   for (const z of [-8.75, -6.55, -4.55, 4.55, 6.55, 8.75]) add(M(L + 1.6, .4, z), M(L + .15, 8, z), warm, 62 * up, .4, 1, .06);
   // The niche and its emblem, the stair core, the minaret and its crown.
   add(M(L + 4.6, .5, 0), M(L, 4.6, 0), 0xfff0da, 92, .5, 1, .15);
-  for (const x of [-16.4, -14, -11.7]) add(M(x, .3, W + 1.4), M(x, 7.5, W + .1), warm, 55 * up, .42, 1, .06);
-  for (const [dx, dz] of [[1.5, 1.6], [-1.5, 1.6], [2.1, -.6]]) add(M(mx + dx, ANNEX.core.height + .35, mz + dz), M(mx + dx * .25, 17, mz + dz * .25), warm, 115, .3, 1, .05);
+  for (const x of [-16.9, -14.2]) add(M(x, .3, W + 1.4), M(x, 7.5, W + .1), warm, 55 * up, .42, 1, .06);
+  for (const [dx, dz] of [[1.8, 2.4], [-1.8, 2.4]]) add(M(mx + dx, .35, mz + dz), M(mx + dx * .15, 13, mz + dz * .15), warm, 520, .32, 1, .06); add(M(mx - 9, .5, mz + 14), M(mx, 9.5, mz), warm, 1100, .2, 1, .3);
   for (const [dx, dz] of [[2.6, 2.6], [-2.8, 2.6]]) add(M(mx + dx * 5, 9, mz + dz * 5), M(mx, 24.5, mz), 0xffedd2, 620, .24, 1, .3);
   // Soft wash over both façades and the roof's edge, so no wall is black.
   add(M(0, 5, W + 26), M(0, 6, W), 0xffe9cf, 330, .55, 1, 2.5); add(M(L + 24, 5, 0), M(L, 6, 0), 0xffe9cf, 290, .55, 1, 2.5);
   // Light falling out of the windows on to the ground, and lamps in the trees.
   for (const x of [-6, 0, 6]) add(M(x, 5.5, W + .3), M(x, .1, W + 4.5), 0x7be4ea, 90, 1.2, 1, 1.4);
   for (const z of [-6, 6]) add(M(L + .3, 5.5, z), M(L + 4.5, .1, z), 0x7be4ea, 90, 1.2, 1, 1.4);
-  for (const t of studio.treeLights) add(t.clone().add(V(0, 1.2, 0)), t.clone().add(V(.4, 6, -9)), 0xffdcae, 150, .75, 1, .8);
-  // The band's own uplights, between its windows.
-  if (studio.band.group.visible) { const xs = [BAND.margin / 2, ...OPENINGS.slice(1).map(q => q.x - BAND.gap / 2), 1920 - BAND.margin / 2]; for (const x of xs) add(studio.band.world(x, 1150, .55), studio.band.world(x, 760, .02), warm, 7.5 * up, .42, 1, .05); add(studio.band.world(960, 700, 14), studio.band.world(960, 900, 0), 0xffe6c8, 95, .7, 1, 2.5); }
+  // The culture building: its lamps shining out over the forecourt, uplights at its corner piers.
+  for (const x of cultural.lamps) add(atCulture(x, 3.2, -.2), atCulture(x, 0, 5.5), 0xffc98a, 55, 1.15, 1, 1.2);
+  for (const x of [-17.6, 18.5]) add(atCulture(x, .25, 1.5), atCulture(x, 5.4, 0), warm, 13 * up, .85, 1, .1);
+  // Its head building: the sign on both sides, the corners by the entrance, the entrance itself.
+  for (const [from, to] of headLights.sign) add(from, to, 0xfff0dc, 60, .95, 1, .3);
+  for (const [from, to] of headLights.corner) add(from, to, warm, 300 * up, .5, 1, .08);
+  add(...headLights.door, 0xffd9a8, 26, 1.1, 1, .3);
+  // Street lamps and the bollards along the paths.
+  for (const { x, z, kind } of town.site.lamps) kind === "pole" ? add(V(x + .3, 5.1, z), V(x + .3, 0, z), 0xffdcae, 130, 1.25, 1, .15) : add(V(x, 1.25, z), V(x, 0, z), 0xffe2bd, 7, 1.3, 1, .08);
+  // The band stands on its own: only its uplights between the windows and a faint wash.
+  if (studio.band.group.visible) { out.length = 0; const xs = [BAND.margin / 2, ...OPENINGS.slice(1).map(q => q.x - BAND.gap / 2), 1920 - BAND.margin / 2]; for (const x of xs) add(studio.band.world(x, 1150, .55), studio.band.world(x, 760, .02), warm, 11 * up, .42, 1, .05); add(studio.band.world(960, 700, 14), studio.band.world(960, 900, 0), 0xffe6c8, 20, .7, 1, 2.5); }
   return out;
 }
 
@@ -221,7 +241,7 @@ function apply(p) {
   skyU.uGlowPow.value = p.glowPow ?? 3; skyU.uCloud.value = p.cloud ?? 0; skyU.uCloudScale.value = p.cloudScale ?? 1; skyU.uStars.value = p.stars ?? 0; skyU.uSeed.value = p.seed ?? 3; skyU.uLowCloud.value = p.lowCloud ?? 0;
   scene.fog.color.setRGB(...p.fog); scene.fog.density = p.fogDensity ?? .001;
   uInside.value.setRGB(...(p.inside || [0, 0, 0]));
-  const n = p.night ?? 0; studio.band.group.userData.glass.emissiveIntensity = p.bandGlass ?? .25 * n; for (const [k, v] of Object.entries({ annexGlass: .55 * n, minaretGlass: 1.5 * n, warmGlass: .9 * n, doorGlass: 1.2 * n, darkGlass: .5 * n, gold: .1 * n, lamp: 4 * n, downlight: 4 * n, lattice: 1.2 * n })) mats[k].emissiveIntensity = v;
+  const n = p.night ?? 0; uTown.value = n; uCultureLight.value = p.cultureLight ?? .3 + .75 * n; cultural.lamp.emissiveIntensity = 1.6 + 4 * n; studio.band.group.userData.glass.emissiveIntensity = p.bandGlass ?? .25 * n; for (const [k, v] of Object.entries({ annexGlass: .55 * n, minaretGlass: 1.5 * n, warmGlass: .9 * n, doorGlass: 1.2 * n, darkGlass: .5 * n, gold: .1 * n, lamp: 4 * n, downlight: 4 * n, lattice: 1.2 * n })) mats[k].emissiveIntensity = v;
   mats.tint.color.setRGB(...(p.tint || [.18, .62, .68])); mats.shine.emissiveIntensity = p.paneGlow ?? .02 * n; mats.shine.envMapIntensity = p.shine ?? 1; skyDome.material.uniforms.uCalm.value = p.calm ?? .12;
   return dir;
 }
@@ -229,53 +249,84 @@ function apply(p) {
 const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }), cubeCam = new THREE.CubeCamera(.5, 5000, cube);
 // The cube's stray non-finite pixels would spread through the blurred levels.
 const cleanScene = new THREE.Scene(); cleanScene.add(new THREE.Mesh(new THREE.SphereGeometry(2, 48, 32), new THREE.ShaderMaterial({ uniforms: { t: { value: cube.texture } }, side: THREE.BackSide, depthWrite: false, toneMapped: false, vertexShader: "varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "uniform samplerCube t; varying vec3 d; void main(){ vec4 c=textureCube(t,vec3(-d.x,d.y,d.z)); if(any(isnan(c))||any(isinf(c))) c=vec4(0.); gl_FragColor=vec4(clamp(c.rgb,0.,6.),1.); }" })));
-export const studio = window.studio = {
-  gpu: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "?", status: "Modell wird aufgebaut", PHASES, treeLights: [], extraTrees: [[-31, 74, "near0", 1.05], [-41, 84, "near2", 1.2], [-52, 72, "near1", 1.0], [33, 78, "near1", 1.15], [41, 70, "near2", 1.05]],
+// The world round the mosque, seen from the middle of its hall without it, in
+// linear light and in the mosque's own frame: what the hall's windows look on
+// to and are lit by (hall/hall.js).
+const PW = 1024, PH = 512, panoRT = new THREE.WebGLRenderTarget(PW, PH, { type: THREE.FloatType, depthBuffer: false });
+const panoPass = pass("uniform samplerCube t; uniform mat3 turn; void main(){ float a=(vUv.x-.5)*6.2831853,e=(vUv.y-.5)*3.14159265; vec3 d=turn*vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e)); vec4 c=textureCube(t,vec3(-d.x,d.y,d.z)); if(any(isnan(c))||any(isinf(c))) c=vec4(0.); gl_FragColor=vec4(clamp(c.rgb,0.,60.),1.); }", { t: { value: cube.texture }, turn: { value: new THREE.Matrix3().setFromMatrix4(mosqueM) } }, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
+
+// Hands a picture to the server, which puts it into out/.
+export async function save(canvas, name) {
+  const blob = await new Promise(r => canvas.toBlob(r, "image/png")), answer = await fetch(`/save?name=${name}`, { method: "POST", body: blob }); if (!answer.ok) throw new Error(await answer.text());
+}
+
+export const studio = window.studio = { save,
+  gpu: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "?", status: "Modell wird aufgebaut", PHASES, VIEWS,
   // Takes up edited light values without building the model again.
-  async reload() { Object.assign(PHASES, (await import("/phases.js?" + performance.now())).PHASES); },
-  cam: { position: [45, 4, 45], target: [0, 4, 0], fov: 40, shift: [BAND.vanishX / 1920 - .5, .038] },
-  eye() { return { position: M(...this.cam.position), target: M(...this.cam.target) }; },
-  async render(name, { w = 960, h = 540, n = 48, save = false, over = {}, cam = {} } = {}) {
-    if (this.busy) throw new Error("busy"); this.busy = true; this.status = `${name} wird gerendert`; const t0 = performance.now();
+  async reload() { const now = performance.now(); Object.assign(PHASES, (await import("/phases.js?" + now)).PHASES); Object.assign(VIEWS, (await import("/views.js?" + now)).VIEWS); },
+  // Sets the lights of pass `i`: a point of the sun, KS of the sky, KN lamps.
+  lighting(p, dir, sample, centre, list) {
+    const sunE = p.sunE ?? 0;
+    // The lamps take turns; the step must share no divisor with their number, or some never get one.
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a), step = [7, 11, 13, 17, 19].find(s => gcd(s, list.length) === 1) ?? 1;
+    return (i, total) => {
+      // Sun: a point on its disc.
+      const r = Math.sqrt((i * .6180339) % 1) * (p.sunSize ?? .6) * DEG, f = i * 2.3999632, u = V(0, 1, 0).cross(dir).normalize(), v = dir.clone().cross(u), jitter = V(hash(i) - .5, 0, hash(i + .5) - .5).multiplyScalar(.4);
+      const d = dir.clone().addScaledVector(u, Math.cos(f) * r).addScaledVector(v, Math.sin(f) * r).normalize();
+      lights[0].target.position.copy(centre).add(V(45, 0, 0)).add(jitter); lights[0].position.copy(lights[0].target.position).addScaledVector(d, 700); lights[0].color.setRGB(...(p.sunColour || [1, 1, 1])); lights[0].intensity = sunE;
+      for (let k = 0; k < KS; k++) {
+        const j = i * KS + k, q = sample((j * .7548776662 + .13) % 1, (j + .5) / (total * KS) < 1 ? (((j * .5698402910) + .37) % 1) : .5), l = lights[k + 1], o = V(hash(j) - .5, hash(j + .3) - .5, hash(j + .7) - .5).multiplyScalar(.6);
+        l.target.position.copy(centre).add(o); l.position.copy(l.target.position).addScaledVector(q.dir, 500); l.up.set(hash(j) - .5, 1, hash(j + 2) - .5); l.color.setRGB(...q.light.map(x => x / KS)); l.intensity = 1;
+      }
+      if (list.length) spots.forEach((s, k) => { const j = i * KN + k, L = list[(j * step) % list.length]; s.position.copy(L.from).add(V(hash(j) - .5, (hash(j + .2) - .5) * .4, hash(j + .4) - .5).multiplyScalar(L.r * 2)); s.target.position.copy(L.to); s.color.copy(L.colour); s.intensity = L.I * list.length / KN; s.angle = L.angle; s.penumbra = L.pen; });
+    };
+  },
+  async panorama(name, { n = 24, over = {} } = {}) {
+    const p = { ...PHASES[name], ...over }, dir = apply(p), sample = readSky(), set = this.lighting(p, dir, sample, M(0, 0, 0), []); spots.forEach(s => { s.visible = false; });
+    const hide = [world.children.find(o => o === built.outside.parent), this.band.group], were = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; }); town.group.visible = true; plotTrees.flat().forEach(o => { o.visible = true; });
+    cubeCam.position.copy(M(0, 4, 0)); renderer.setRenderTarget(panoRT); renderer.setClearColor(0, 0); renderer.clear();
+    for (let i = 0; i < n; i++) { set(i, n); cubeCam.update(renderer, scene); renderer.autoClear = false; panoPass.run(panoRT); renderer.autoClear = true; if (i % 4 === 3) { gl.finish(); await yieldNow(); } }
+    hide.forEach((o, i) => { o.visible = were[i]; }); const data = new Float32Array(PW * PH * 4); renderer.readRenderTargetPixels(panoRT, 0, 0, PW, PH, data); for (let i = 0; i < data.length; i++) data[i] /= n;
+    const local = dir.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(mosqueM).transpose()), k = p.sunE ?? 0;
+    return { panorama: { w: PW, h: PH, data }, sun: { dir: local.toArray(), colour: (p.sunColour || [1, 1, 1]).map(x => x * k) } };
+  },
+  // A finished picture: the scene, and below the arc the band, which is the
+  // same in every view so that it stands still while the scenes change.
+  bands: {},
+  async compose(scenery, name, { w = 1920, h = 1080, n = 280 } = {}) {
+    const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = canvas.getContext("2d"), k = w / WIDTH; g.drawImage(scenery, 0, 0);
+    const key = `${name} ${w} ${n}`; if (!this.bands[key]) { const own = Object.assign(document.createElement("canvas"), { width: w, height: h }); own.getContext("2d").drawImage(await this.render("band", name, { w, h, n }), 0, 0); this.bands[key] = own; }
+    g.scale(k, k); g.beginPath(); g.moveTo(0, HEIGHT); for (let x = 0; x <= WIDTH; x += 8) g.lineTo(x, arcY(x) - 5); g.lineTo(WIDTH, HEIGHT); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.bands[key], 0, 0); return canvas;
+  },
+  async render(view, name, { w = 960, h = 540, n = 48, over = {}, cam = {} } = {}) {
+    if (this.busy) throw new Error("busy"); this.busy = true; const label = `${view} ${name}`; this.status = `${label} wird gerendert`; const t0 = performance.now();
     try {
-      const p = { ...PHASES[name], ...over }, dir = apply(p); Object.assign(this.cam, cam);
-      const { position, target } = this.eye(); camera.position.copy(position); camera.fov = this.cam.fov; camera.aspect = w / h; camera.up.set(0, 1, 0); camera.lookAt(target); camera.updateMatrixWorld(true);
+      const shot = { ...VIEWS[view], ...cam }, p = { ...PHASES[name], ...shot.light?.[name], ...over }, dir = apply(p), { position, target } = eyeOf(shot); this.band.group.visible = view === "band"; town.group.visible = view !== "band"; plotTrees.forEach((list, i) => list.forEach(o => { o.visible = !shot.without?.includes(i); }));
+      camera.position.copy(position); camera.fov = shot.fov; camera.aspect = w / h; camera.up.set(0, 1, 0); camera.lookAt(target); camera.updateMatrixWorld(true);
       const sample = readSky(), centre = M(0, 0, 0), list = nightList(p), b = setBuffers(w, h);
       renderer.setPixelRatio(1); renderer.setSize(w, h, false);
       spots.forEach(s => { s.visible = list.length > 0; });
-      const sunE = p.sunE ?? 0;
-      const setLights = (i, total) => {
-        // Sun: a point on its disc.
-        const r = Math.sqrt((i * .6180339) % 1) * (p.sunSize ?? .6) * DEG, f = i * 2.3999632, u = V(0, 1, 0).cross(dir).normalize(), v = dir.clone().cross(u), jitter = V(hash(i) - .5, 0, hash(i + .5) - .5).multiplyScalar(.4);
-        const d = dir.clone().addScaledVector(u, Math.cos(f) * r).addScaledVector(v, Math.sin(f) * r).normalize();
-        lights[0].target.position.copy(centre).add(V(45, 0, 0)).add(jitter); lights[0].position.copy(lights[0].target.position).addScaledVector(d, 700); lights[0].color.setRGB(...(p.sunColour || [1, 1, 1])); lights[0].intensity = sunE;
-        for (let k = 0; k < KS; k++) {
-          const j = i * KS + k, q = sample((j * .7548776662 + .13) % 1, (j + .5) / (total * KS) < 1 ? (((j * .5698402910) + .37) % 1) : .5), l = lights[k + 1], o = V(hash(j) - .5, hash(j + .3) - .5, hash(j + .7) - .5).multiplyScalar(.6);
-          l.target.position.copy(centre).add(o); l.position.copy(l.target.position).addScaledVector(q.dir, 500); l.up.set(hash(j) - .5, 1, hash(j + 2) - .5); l.color.setRGB(...q.light.map(x => x / KS)); l.intensity = 1;
-        }
-        if (list.length) spots.forEach((s, k) => { const j = i * KN + k, L = list[(j * 7 + Math.floor(i / list.length)) % list.length]; s.position.copy(L.from).add(V(hash(j) - .5, (hash(j + .2) - .5) * .4, hash(j + .4) - .5).multiplyScalar(L.r * 2)); s.target.position.copy(L.to); s.color.copy(L.colour); s.intensity = L.I * list.length / KN; s.angle = L.angle; s.penumbra = L.pen; });
-      };
+      const setLights = this.lighting(p, dir, sample, centre, list);
       // Reflections: the scene itself, seen from before the long façade.
       env?.dispose(); scene.environment = null; const skyScene = new THREE.Scene(); scene.remove(skyDome); skyScene.add(skyDome); env = pmrem.fromScene(skyScene, 0, .1, 10); scene.add(skyDome); scene.environment = env.texture;
       setLights(0, n); lights.slice(1).forEach((l, k) => { const q = [[0, 1, 0], [.7, .5, .5], [-.7, .5, .5], [.1, .5, -.85]][k]; l.position.copy(l.target.position).add(V(...q).multiplyScalar(400)); l.color.setRGB(...p.mid.map((m, c) => (m + p.horizon[c]) * .8)); });
-      const hide = [world.children.find(o => o === built.outside.parent), this.band.group]; hide.forEach(o => { o.visible = false; }); cubeCam.position.copy(M(-4, 4.5, 14)); cubeCam.update(renderer, scene); hide.forEach(o => { o.visible = true; });
+      const hide = [world.children.find(o => o === built.outside.parent), this.band.group], were = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; }); cubeCam.position.copy(shot.mirror ? M(...shot.mirror) : M(-4, 4.5, 14)); cubeCam.update(renderer, scene); hide.forEach((o, i) => { o.visible = were[i]; });
       const full = pmrem.fromScene(cleanScene, 0, .1, 10); env.dispose(); env = full; scene.environment = env.texture;
 
       renderer.setRenderTarget(b.sum); renderer.setClearColor(0, 0); renderer.clear();
       for (let i = 0; i < n; i++) {
         setLights(i, n);
         const jx = (i * .7548776662 + .5) % 1, jy = (i * .5698402910 + .5) % 1, tent = x => (x < .5 ? Math.sqrt(2 * x) - 1 : 1 - Math.sqrt(2 - 2 * x)) * .85;
-        const [sx, sy] = this.cam.shift; camera.setViewOffset(w, h, tent(jx) - sx * w, tent(jy) - sy * h, w, h);
+        const [sx, sy] = shot.shift; camera.setViewOffset(w, h, tent(jx) - sx * w, tent(jy) - sy * h, w, h);
         renderer.autoClear = true; renderer.setRenderTarget(b.one); renderer.render(scene, camera);
         renderer.autoClear = false; bg.u.t.value = b.one.texture; bg.run(b.sum);
-        if (i % 4 === 3) { gl.finish(); this.status = `${name}: ${i + 1} von ${n}`; await yieldNow(); }
+        if (i % 4 === 3) { gl.finish(); this.status = `${label}: ${i + 1} von ${n}`; await yieldNow(); }
       }
       renderer.autoClear = true;
       const inv = 1 / n; let src = b.sum; b.mips.forEach((m, i) => { down.u.t.value = src.texture; down.u.px.value.set(1 / src.width, 1 / src.height); down.u.cut.value = i ? 0 : (p.bloomCut ?? 1.4) * n / (p.exposure ?? 1); down.run(m); src = m; });
       renderer.autoClear = false; for (let i = b.mips.length - 1; i > 0; i--) { up.u.t.value = b.mips[i].texture; up.u.px.value.set(1 / b.mips[i].width, 1 / b.mips[i].height); up.u.k.value = .9; up.run(b.mips[i - 1]); } renderer.autoClear = true;
       Object.assign(grade.u.t, { value: b.sum.texture }); grade.u.b.value = b.mips[0].texture; grade.u.inv.value = inv; grade.u.ex.value = p.exposure ?? 1; grade.u.bloom.value = p.bloom ?? .06; grade.u.sat.value = p.sat ?? 1.05; grade.u.contrast.value = p.contrast ?? 1.03; grade.u.gain.value.setRGB(...(p.gain || [1, 1, 1])); grade.u.lift.value.setRGB(...(p.lift || [0, 0, 0])); grade.run(null);
-      if (save) { const blob = await new Promise(r => renderer.domElement.toBlob(r, "image/png")); const answer = await fetch(`/save?name=${name}`, { method: "POST", body: blob }); if (!answer.ok) throw new Error(await answer.text()); }
-      this.last = { name, n, ms: Math.round(performance.now() - t0), tris: renderer.info.render.triangles }; this.status = `${name} fertig`; return this.last;
+      this.last = { view, name, n, ms: Math.round(performance.now() - t0), tris: renderer.info.render.triangles }; this.status = `${label} fertig`; return renderer.domElement;
     } catch (e) { this.status = "Fehler: " + e.stack; throw e; } finally { this.busy = false; }
   },
 };

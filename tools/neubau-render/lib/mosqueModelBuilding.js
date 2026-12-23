@@ -369,7 +369,8 @@ function annex(kit, { entrance = false } = {}) {
   const coreFace = compose(at(a0 - 0.3, 0, 0), rotY(-Math.PI / 2));
   win(coreFace, (core0 + z1) / 2, 2.3, 7.2, 0.65, "annexGlass");
   for (const y of [3.93, 5.57]) kit.add("frame", box(0.65, 0.06, 0.08), compose(coreFace, at((core0 + z1) / 2, y, 0.04)));
-  win(compose(at((a0 + a1) / 2 - 0.15, 0, z1), rotY(0)), 0, 1.2, 7.2, 0.55, "annexGlass");
+  // Beside the minaret: a tall window at the ground, a smaller one above it.
+  for (const [y0, y1] of [[0.2, 3.65], [5.7, 7.6]]) win(at(a0 + 1.75, 0, z1), 0, y0, y1, 1.25, "annexGlass");
 
   // The canopy: a flat slab on two slim columns, the congregation's name on its edge.
   const c = GROUNDS.canopy, cx0 = a0 - c.depth, czm = (c.from + c.to) / 2, cw = c.to - c.from;
@@ -399,28 +400,33 @@ function annex(kit, { entrance = false } = {}) {
 
 function minaret(kit) {
   const [mx, mz] = minaretPosition(), M = MINARET, r = M.radius;
-  const shaft = [[0, 0], [r + 0.12, 0], [r + 0.12, 0.6], [r, 0.7], [r, 5.8], [r + 0.05, 5.85], [r + 0.05, 6.05], [r, 6.1], [r, 11.6], [r + 0.05, 11.65], [r + 0.05, 11.85], [r, 11.9], [r, M.shaft - 0.9], [r + 0.2, M.shaft - 0.3], [r + 0.45, M.shaft], [0, M.shaft]];
-  kit.add("white", new THREE.LatheGeometry(shaft.map(([a, b]) => new THREE.Vector2(a, b)), 48), at(mx, 0, mz));
+  const foot = M.foot, lathe = (key, profile, seg = 64) => kit.add(key, new THREE.LatheGeometry(profile.map(([a, b]) => new THREE.Vector2(a, b)), seg), at(mx, 0, mz));
+  // A plain round shaft on a slightly wider foot with a sloping top.
+  lathe("white", [[foot.radius, 0], [foot.radius, foot.height]]);
+  lathe("white", [[foot.radius, foot.height], [r, foot.height + 0.16]]);
+  lathe("white", [[r, foot.height + 0.16], [r, M.shaft]]);
   const [b0, b1] = M.balcony;
-  // Two separate stepped gold rings with a narrow neck, as in still 04.
-  const balcony = [[0, b0], [r + 0.38, b0], [r + 0.48, b0 + 0.12], [r + 0.48, b0 + 0.36], [r + 0.08, b0 + 0.44], [r + 0.08, b1 - 0.48], [r + 0.67, b1 - 0.42], [r + 0.67, b1 - 0.08], [r + 0.54, b1], [0, b1]];
-  kit.add("gold", new THREE.LatheGeometry(balcony.map(([a, b]) => new THREE.Vector2(a, b)), 64), at(mx, 0, mz));
+  // Two gold rings with rounded undersides and a narrow neck, the upper wider.
+  lathe("gold", [[r, b0], [1.0, b0 + 0.1], [1.13, b0 + 0.24], [1.18, b0 + 0.4], [1.18, b0 + 0.56], [1.13, b0 + 0.62], [0.9, b0 + 0.66], [0.88, b0 + 0.8], [1.08, b0 + 0.9], [1.24, b0 + 1.04], [1.32, b0 + 1.2], [1.33, b1 - 0.08], [1.29, b1], [r - 0.1, b1]], 96);
   const [l0, l1] = M.lattice;
-  kit.add("minaretGlass", cylinder(0.86, 0.86, l1 - l0, 64), at(mx, (l0 + l1) / 2, mz));
+  kit.add("minaretGlass", cylinder(r - 0.03, r - 0.03, l1 - l0, 64), at(mx, (l0 + l1) / 2, mz));
   // Raised gold diamond ribs catch the light and cast their own shadows.
-  // Eight strands each way give the open, large diamonds in the film.
-  for (const direction of [-1, 1]) for (let strand = 0; strand < 8; strand++) {
+  // Ten strands each way give the tall, narrow diamonds of the design.
+  for (const direction of [-1, 1]) for (let strand = 0; strand < 10; strand++) {
     const points = [];
     for (let i = 0; i <= 48; i++) {
-      const t = i / 48, a = strand * Math.PI / 4 + direction * t * Math.PI * 0.75;
-      points.push(new THREE.Vector3(Math.cos(a) * 0.9, l0 + t * (l1 - l0), Math.sin(a) * 0.9));
+      const t = i / 48, a = strand * Math.PI / 5 + direction * t * Math.PI * 0.8;
+      points.push(new THREE.Vector3(Math.cos(a) * r, l0 + t * (l1 - l0), Math.sin(a) * r));
     }
     kit.add("gold", new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, 0.025, 5, false), at(mx, 0, mz));
   }
-  for (const y of [l0 + 0.05, l1 + 0.03]) kit.add("gold", cylinder(0.96, 0.96, 0.1, 64), at(mx, y, mz));
+  kit.add("gold", cylinder(r + 0.03, r + 0.03, 0.1, 64), at(mx, l1 - 0.03, mz));
   const [s0, s1] = M.spire;
-  kit.add("white", new THREE.LatheGeometry([[0, s0], [0.95, s0], [0.92, s0 + 0.2], [0.06, s1], [0, s1]].map(([a, b]) => new THREE.Vector2(a, b)), 48), at(mx, 0, mz));
-  finial(kit, mx, s1 - 0.05, mz, M.crescent - s1 + 0.05, Math.PI / 2);
+  lathe("white", [[0, s0], [r + 0.02, s0]]);
+  lathe("white", [[r + 0.02, s0], [0.045, s1]]);
+  // The crescent stands straight on the tip.
+  const c = (M.crescent - s1 + 0.1) / 2;
+  kit.add("crescent", new THREE.ExtrudeGeometry(crescentShape(c), { depth: 0.08, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 2 }), compose(at(mx, M.crescent - c, mz), rotY(-Math.PI / 4), rotZ(-0.9), at(0, 0, -0.04)));
 }
 
 // The whole mosque in its own frame. Returns the kits' meshes as groups:
