@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Neubau rendern</title>
+    <style>
+      body { margin: 0; background: #14181b; color: #e8eef0; font: 15px/1.4 system-ui, sans-serif; }
+      header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; }
+      button { padding: 6px 12px; border: 1px solid #456; border-radius: 6px; background: #223038; color: inherit; font: inherit; cursor: pointer; }
+      button.main { background: #0b6470; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      canvas { display: block; width: 100vw; height: auto; }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "/three/build/three.module.js", "three/examples/jsm/": "/three/examples/jsm/" } }
+    </script>
+  </head>
+  <body>
+    <header>
+      <span id="previews"></span>
+      <button id="all" class="main">Alle in voller Qualität rendern</button>
+      <span id="status"></span>
+    </header>
+    <script type="module">
+      import { PHASES, studio } from "/studio.js";
+
+      const FULL = { w: 1920, h: 1080, n: 280, save: true };
+      const buttons = () => document.querySelectorAll("button");
+      const previews = document.querySelector("#previews");
+
+      const start = async (work) => {
+        buttons().forEach((b) => { b.disabled = true; });
+        try { await studio.reload(); await work(); } catch (error) { studio.status = String(error); }
+        buttons().forEach((b) => { b.disabled = false; });
+      };
+      for (const name of Object.keys(PHASES)) {
+        const button = document.createElement("button");
+        button.textContent = name;
+        button.onclick = () => start(() => studio.render(name, { w: 1280, h: 720, n: 60 }));
+        previews.append(button, " ");
+      }
+      document.querySelector("#all").onclick = () =>
+        start(async () => {
+          for (const name of Object.keys(PHASES)) await studio.render(name, FULL);
+          studio.status = "fertig, Bilder liegen in tools/neubau-render/out";
+        });
+
+      buttons().forEach((b) => { b.disabled = true; });
+      studio.ready.then(() => buttons().forEach((b) => { b.disabled = false; }));
+      setInterval(() => { document.querySelector("#status").textContent = studio.status; }, 200);
+    </script>
+  </body>
+</html>
