@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LABELS, PRAYER_ORDER } from "@/lib/prayerTimes";
-import { fmt } from "@/lib/time";
-import { HALL_SCREEN, PANEL } from "./facade";
+import { Board } from "./Board";
+import { HALL_SCREEN, HEIGHT, PANEL, WIDTH } from "./facade";
+import { Picture } from "./Scenery";
 
 const IMAGE_MS = 15000;
 
@@ -13,9 +13,9 @@ const FRAME = {
   background: "linear-gradient(165deg, #0a4450 0%, #06303b 45%, #04222c 100%)",
 };
 
-// Der Bildschirm über dem Mihrab. Er zeigt die Gebetszeiten; ist `open`
+// Der Bildschirm über dem Mihrab. Er zeigt diese Anzeige in klein; ist `open`
 // gesetzt, kommt er nach vorn und zeigt den Vers.
-export function HallScreen({ view, open }) {
+export function HallScreen({ view, phase, open }) {
   const away = `translate(${HALL_SCREEN.x - PANEL.x}px, ${HALL_SCREEN.y - PANEL.y}px) scale(${HALL_SCREEN.w / PANEL.w}, ${HALL_SCREEN.h / PANEL.h})`;
 
   return (
@@ -29,7 +29,7 @@ export function HallScreen({ view, open }) {
         transition: "transform 1500ms cubic-bezier(0.6, 0, 0.2, 1)",
       }}
     >
-      <Side shown={!open}><MiniBoard view={view} /></Side>
+      <Side shown={!open}><MiniApp view={view} phase={phase} /></Side>
       <Side shown={open}><Verse quote={view.quote} /></Side>
     </div>
   );
@@ -39,26 +39,14 @@ const Side = ({ shown, children }) => (
   <div className="absolute inset-0" style={{ opacity: shown ? 1 : 0, transition: "opacity 700ms ease-in-out" }}>{children}</div>
 );
 
-// Die Anzeige über dem Mihrab. Sie erscheint auf knapp ein Drittel verkleinert,
-// darum nur das Wichtigste: die Uhr und groß die sechs Zeiten.
-function MiniBoard({ view }) {
-  const { now, times, config, currentPrayerKey, highlightedNextKey } = view;
-  const colors = (key) => {
-    if (key === currentPrayerKey) return { background: "var(--glass-lit)", color: "var(--on-lit)" };
-    return { background: "rgba(255,255,255,0.09)", color: key === highlightedNextKey ? "var(--gold)" : "var(--ink)" };
-  };
-
+// Die Anzeige selbst, wie sie auf dem Fernseher steht, immer mit der Moschee von
+// vorn. Der Bildschirm ist etwas flacher als 16:9, darum fehlt unten ein
+// schmaler Streifen der Wand unter den Fenstern.
+function MiniApp({ view, phase }) {
   return (
-    <div className="flex h-full flex-col gap-[10px] p-[14px] text-center tabular-nums">
-      <span className="text-[104px] font-bold leading-[88px] tracking-[-0.03em]">{now.format("HH:mm")}</span>
-      <div className="grid flex-1 grid-cols-3 gap-[10px]">
-        {PRAYER_ORDER.map((key) => (
-          <div key={key} className="flex flex-col items-center justify-center rounded-[10px]" style={colors(key)}>
-            <span className="text-[42px] font-semibold leading-[42px]">{LABELS[key].tr}</span>
-            <span className="text-[86px] font-bold leading-[80px] tracking-[-0.055em]">{fmt(times[key], config.tz)}</span>
-          </div>
-        ))}
-      </div>
+    <div aria-hidden="true" className="absolute left-0 top-0" style={{ width: WIDTH, height: HEIGHT, transform: `scale(${PANEL.w / WIDTH})`, transformOrigin: "0 0" }}>
+      <Picture view="front" phase={phase} />
+      <Board view={view} />
     </div>
   );
 }

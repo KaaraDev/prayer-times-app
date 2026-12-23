@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { HEIGHT, SKY_PATH, WIDTH } from "./facade";
 import shade from "./shade.json";
 
@@ -17,19 +17,18 @@ const imageSrc = (name) => {
 // liefert, was in einer Ansicht vor dem Bild steht, und blendet mit ihr über.
 export function Scenery({ view, phase, overlay }) {
   const name = `${view}-${phase}`;
-  const [layers, setLayers] = useState(() => [{ name, view, phase, src: imageSrc(name) }]);
+  const [layers, setLayers] = useState(() => [{ name, view, phase }]);
   const current = layers.at(-1).name;
 
   useEffect(() => {
     if (name === current) return undefined;
     let active = true;
-    const src = imageSrc(name);
     const image = new Image();
-    image.src = src;
+    image.src = imageSrc(name);
     // Erst einblenden, wenn das Bild fertig dekodiert ist. Schlägt das fehl,
     // bleibt das bisherige stehen, bis die nächste Ansicht an der Reihe ist.
     image.decode().then(
-      () => active && setLayers((old) => [old.at(-1), { name, view, phase, src }]),
+      () => active && setLayers((old) => [old.at(-1), { name, view, phase }]),
       () => {}
     );
     return () => {
@@ -49,17 +48,27 @@ export function Scenery({ view, phase, overlay }) {
       className="absolute inset-0"
       style={i > 0 ? { animation: `neubau-fade ${FADE_MS}ms ease-in-out` } : undefined}
     >
-      <img src={layer.src} alt="" className="absolute inset-0 h-full w-full" />
-      <Shade id={layer.name} {...shade.pictures[layer.view][layer.phase]} />
+      <Picture view={layer.view} phase={layer.phase} />
       {overlay(layer.view)}
     </div>
   ));
 }
 
+// Ein Bild samt der Abdunklung, vor der die Schrift lesbar ist
+export function Picture({ view, phase }) {
+  return (
+    <>
+      <img src={imageSrc(`${view}-${phase}`)} alt="" className="absolute inset-0 h-full w-full" />
+      <Shade {...shade.pictures[view][phase]} />
+    </>
+  );
+}
+
 // Abdunklung hinter der Schrift: links für die Uhr, oben für das Datum. Die
 // Stärken in shade.json sind je Bild so knapp gewählt, dass jeder Text noch gut
 // lesbar ist (siehe tools/neubau-render/kontrast.py).
-function Shade({ id, left, top }) {
+function Shade({ left, top }) {
+  const id = useId();
   const stops = (line, strength) =>
     line.map(([offset, opacity]) => (
       <stop key={offset} offset={offset} stopColor={shade.color} stopOpacity={Math.min(1, opacity * strength)} />

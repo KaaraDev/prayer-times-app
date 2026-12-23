@@ -420,7 +420,7 @@ function withoutBridges(geometry, bridges) {
 
 // A continuous channel with a submerged bed, depth-coloured sides and banks.
 // Its footprint already passes beneath bridges, so it needs no overlay fills.
-function river(geometry, sample, mats) {
+function river(geometry, sample, mats, decks = []) {
   const group = new THREE.Group(); group.name = "River";
   const p = geometry.attributes.position;
   const water = new THREE.Mesh(geometry, mats.river); water.name = "River surface";
@@ -437,15 +437,23 @@ function river(geometry, sample, mats) {
     if (len < 0.2) continue;
     let nx = -(B[2] - A[2]) / len, nz = (B[0] - A[0]) / len;
     if (nx * (C[0] - A[0]) + nz * (C[2] - A[2]) > 0) { nx = -nx; nz = -nz; }
-    // Short, sloping courses follow the banks instead of tall, stepped boxes.
+    // Below a bridge the walls end under its deck.
+    const topAt = t => {
+      const x = lerp(A[0], B[0], t), z = lerp(A[2], B[2], t), surface = lerp(A[1], B[1], t), dx = (B[0] - A[0]) / len, dz = (B[2] - A[2]) / len;
+      let sum = 0; for (const o of [-1.5, 0, 1.5]) sum += ground(x + nx * 0.5 + dx * o, z + nz * 0.5 + dz * o) / 3;
+      const top = Math.max(surface + 0.55, sum + 0.15), deck = decks.find(({ points }) => nearBridge([x, z], [{ points, half: 6.3 }], 0));
+      return deck ? Math.min(top, deck.deck(0) - 1.2, deck.deck(1) - 1.2) : top;
+    };
+    // Boxes whose top follows the bank instead of stepping down it.
+    const slanted = (g, tilt, whole) => { const q = g.attributes.position; for (let i = 0; i < q.count; i++) if (whole || q.getY(i) > 0) q.setY(i, q.getY(i) + q.getX(i) * tilt); return g; };
     const count = Math.max(1, Math.ceil(len / 2));
     for (let k = 0; k < count; k++) {
       const t = (k + 0.5) / count, x = lerp(A[0], B[0], t), z = lerp(A[2], B[2], t);
-      const surface = lerp(A[1], B[1], t), top = Math.max(surface + 0.55, ground(x + nx * 0.5, z + nz * 0.5) + 0.15);
+      const surface = lerp(A[1], B[1], t), ya = topAt(k / count), yb = topAt((k + 1) / count), top = (ya + yb) / 2, tilt = (yb - ya) / (len / count);
       const bottom = surface - RIVER_DEPTH - 0.2, h = top - bottom, ry = -Math.atan2(B[2] - A[2], B[0] - A[0]);
       const mx = x + nx * 0.25, mz = z + nz * 0.25;
-      walls.push(box(len / count + 0.04, h, 0.5).rotateY(ry).translate(mx, bottom + h / 2, mz));
-      copes.push(box(len / count + 0.05, 0.12, 0.62).rotateY(ry).translate(mx, top + 0.06, mz));
+      walls.push(slanted(box(len / count + 0.04, h, 0.5), tilt, false).rotateY(ry).translate(mx, bottom + h / 2, mz));
+      copes.push(slanted(box(len / count + 0.05, 0.12, 0.62), tilt, true).rotateY(ry).translate(mx, top + 0.06, mz));
       wet.push(box(len / count + 0.04, 0.28, 0.025).rotateY(ry).translate(x - nx * 0.015, surface - 0.06, z - nz * 0.015));
     }
   }
@@ -514,7 +522,7 @@ function streets(data, sample, mats) {
   const profiles = new Map(), landings = [];
   for (const way of data) {
     if (!way.bridge || !ROAD[way.kind]) continue;
-    const width = bridgeWidth(way.kind), level = bridgeProfile(way.points, sample, width);
+    const width = bridgeWidth(way.kind), level = way.deck || bridgeProfile(way.points, sample, width);
     profiles.set(way, level);
     const points = way.points;
     for (const [p, q, y] of [[points[0], points[1], level(0)], [points.at(-1), points.at(-2), level(1)]]) {
@@ -538,7 +546,7 @@ function streets(data, sample, mats) {
   for (const way of data) {
     const width = ROAD[way.kind]; if (!width) continue;
     const lift = 0.12, footway = ["footway", "path", "cycleway", "steps", "pedestrian"].includes(way.kind), walks = !footway && !["service", "living_street"].includes(way.kind);
-    const level = way.bridge ? bridge(way.points, bridgeWidth(way.kind), structure, profiles.get(way)) : null;
+    const level = way.deck || (way.bridge ? bridge(way.points, bridgeWidth(way.kind), structure, profiles.get(way)) : null);
     if (footway) { ribbon(way.points, width, approach, lift, buckets.path, level); continue; }
     if (walks) ribbon(way.points, width + 4.4, approach, lift - 0.05, buckets.walk, level);
     ribbon(way.points, width, approach, lift, buckets.road, level);
@@ -550,6 +558,7 @@ function streets(data, sample, mats) {
     mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
     list.forEach(g => g.dispose());
   }
+  group.userData.road = groundAbove(approach);
   const roadMat = mats.asphalt, walkMat = new THREE.MeshStandardMaterial({ color: 0x9d9a92, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1 });
   const pathMat = new THREE.MeshStandardMaterial({ color: 0xa39a86, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
   const markMat = new THREE.MeshStandardMaterial({ color: 0xf0efe8, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4 });
@@ -1154,7 +1163,7 @@ export function buildSurroundings(data, mats, { place = placement(), uniforms = 
   // faces are left out.
   const neighbours = new THREE.Mesh(withoutBridges(flat(decode(data.buildings)), bridges), facadeMaterial(uniforms));
   neighbours.castShadow = neighbours.receiveShadow = true; neighbours.name = "Neighbours";
-  group.add(neighbours, river(riverGeo, sample, mats), streets(data.streets, sample, mats));
+  group.add(neighbours, river(riverGeo, sample, mats, data.streets.filter(w => w.deck)), streets(data.streets, sample, mats));
   mark("town");
 
   // The culture building: the kept buildings, rebuilt on their footprints

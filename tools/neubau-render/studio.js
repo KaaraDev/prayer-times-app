@@ -9,6 +9,7 @@ import { buildMosque } from "./lib/mosqueModelBuilding.js";
 import { buildInterior } from "./lib/mosqueModelInterior.js";
 import { buildSurroundings, woodMask } from "./lib/mosqueModelViewer.js";
 import { HALL, minaretPosition, placement } from "./lib/mosqueModelPlan.js";
+import { bridgeLights, buildBridge, levelBridge } from "./bridge.js";
 import { buildCulturalCentre, atCulture, headLights, uCultureLight } from "./culture.js";
 import { buildForecourt, TREES } from "./forecourt.js";
 import { SKY } from "./sky.glsl.js";
@@ -109,7 +110,7 @@ function litInside(m) {
   }; m.customProgramCacheKey = () => "inside" + (m.name || ""); return m;
 }
 const uTown = { value: 0 };
-let cultural, mats, town, built, inner, leafMat, coniferMat, woodMat, plotTrees = [], trees = new THREE.Group();
+let bridge, cultural, mats, town, built, inner, leafMat, coniferMat, woodMat, plotTrees = [], trees = new THREE.Group();
 const world = new THREE.Group(); scene.add(world);
 
 // A view's camera, in the mosque's frame or in the site's.
@@ -145,6 +146,7 @@ async function build() {
   const inside = Object.fromEntries(Object.entries(mats).map(([k, m]) => { if (!m.isMeshStandardMaterial || ["plaster", "ceiling", "marble", "plinthStone", "glass"].includes(k)) return [k, m]; const c = m.clone(); c.name = k; return [k, litInside(c)]; }));
   // Even, fine-grained asphalt: the model's own shows its tiles from this near.
   { const c = Object.assign(document.createElement("canvas"), { width: 512, height: 512 }), g = c.getContext("2d"), d = g.createImageData(512, 512); for (let i = 0; i < d.data.length; i += 4) { const v = 112 + (hash(i * .37) - .5) * 46 + (hash(i * .11 + 5) > .985 ? 40 : 0); d.data[i] = v; d.data[i + 1] = v + 2; d.data[i + 2] = v + 4; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 3, 1 / 3); t.anisotropy = 16; mats.asphalt.map = t; }
+  levelBridge(data);
   town = buildSurroundings(data, mats, { place, woods: false, uniforms: { uNight: uTown } });
   // Its low-poly trees give way to leafy ones.
   const parts = town.group.children, old = parts[parts.length - 1]; town.group.remove(old, town.culture.group);
@@ -158,7 +160,7 @@ async function build() {
 
   // Trees
   reseed(11); leafMat = leaves(leafTexture("broad")); coniferMat = leaves(leafTexture("fir")); woodMat = new THREE.MeshStandardMaterial({ color: 0x4d4033, roughness: 1 });
-  cultural = buildCulturalCentre(mats, leafMat); town.group.add(cultural.group, buildForecourt(mats, leafMat));
+  cultural = buildCulturalCentre(mats, leafMat); bridge = buildBridge(mats, town.group.getObjectByName("Streets").userData.road); town.group.add(cultural.group, buildForecourt(mats, leafMat), bridge.group);
   const kinds = {};
   for (let i = 0; i < 3; i++) kinds["near" + i] = { ...broadleaf({ height: 8, tint: [[.31, .5, .14], [.26, .44, .15], [.38, .52, .15]][i] }), mat: leafMat };
   for (let i = 0; i < 3; i++) kinds["far" + i] = { ...broadleaf({ height: 11, count: 620, size: .8, tint: [[.25, .4, .13], [.21, .35, .125], [.31, .42, .13]][i], detail: false }), mat: leafMat };
@@ -209,6 +211,9 @@ function nightList(p) {
   for (const [from, to] of headLights.sign) add(from, to, 0xfff0dc, 60, .95, 1, .3);
   for (const [from, to] of headLights.corner) add(from, to, warm, 300 * up, .5, 1, .08);
   add(...headLights.door, 0xffd9a8, 26, 1.1, 1, .3);
+  // The bridge: its lanterns, and a lamp on the bank for the arch.
+  for (const [from, to] of bridgeLights.lanterns) add(from, to, 0xffd9a3, 70, 1.25, 1, .2);
+  add(...bridgeLights.face, warm, 130, .7, 1, .4);
   // Street lamps and the bollards along the paths.
   for (const { x, z, kind } of town.site.lamps) kind === "pole" ? add(V(x + .3, 5.1, z), V(x + .3, 0, z), 0xffdcae, 130, 1.25, 1, .15) : add(V(x, 1.25, z), V(x, 0, z), 0xffe2bd, 7, 1.3, 1, .08);
   // The band stands on its own: only its uplights between the windows and a faint wash.
@@ -241,7 +246,7 @@ function apply(p) {
   skyU.uGlowPow.value = p.glowPow ?? 3; skyU.uCloud.value = p.cloud ?? 0; skyU.uCloudScale.value = p.cloudScale ?? 1; skyU.uStars.value = p.stars ?? 0; skyU.uSeed.value = p.seed ?? 3; skyU.uLowCloud.value = p.lowCloud ?? 0;
   scene.fog.color.setRGB(...p.fog); scene.fog.density = p.fogDensity ?? .001;
   uInside.value.setRGB(...(p.inside || [0, 0, 0]));
-  const n = p.night ?? 0; uTown.value = n; uCultureLight.value = p.cultureLight ?? .3 + .75 * n; cultural.lamp.emissiveIntensity = 1.6 + 4 * n; studio.band.group.userData.glass.emissiveIntensity = p.bandGlass ?? .25 * n; for (const [k, v] of Object.entries({ annexGlass: .55 * n, minaretGlass: 1.5 * n, warmGlass: .9 * n, doorGlass: 1.2 * n, darkGlass: .5 * n, gold: .1 * n, lamp: 4 * n, downlight: 4 * n, lattice: 1.2 * n })) mats[k].emissiveIntensity = v;
+  const n = p.night ?? 0; uTown.value = n; uCultureLight.value = p.cultureLight ?? .3 + .75 * n; cultural.lamp.emissiveIntensity = 1.6 + 4 * n; bridge.light.emissiveIntensity = .2 + 9 * n; studio.band.group.userData.glass.emissiveIntensity = p.bandGlass ?? .25 * n; for (const [k, v] of Object.entries({ annexGlass: .55 * n, minaretGlass: 1.5 * n, warmGlass: .9 * n, doorGlass: 1.2 * n, darkGlass: .5 * n, gold: .1 * n, lamp: 4 * n, downlight: 4 * n, lattice: 1.2 * n })) mats[k].emissiveIntensity = v;
   mats.tint.color.setRGB(...(p.tint || [.18, .62, .68])); mats.shine.emissiveIntensity = p.paneGlow ?? .02 * n; mats.shine.envMapIntensity = p.shine ?? 1; skyDome.material.uniforms.uCalm.value = p.calm ?? .12;
   return dir;
 }

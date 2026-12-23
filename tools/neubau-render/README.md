@@ -39,6 +39,7 @@ Nötig sind three.js 0.180.0, ffmpeg und für Schritt 3 Python mit numpy und Pil
 | Kulturgebäude: dreigeschossiger Kopfbau an der Einfahrt | `headhouse.js` |
 | Vorplatz: Bäume, Hecken, Brunnen, welche Autos wo stehen | `forecourt.js` |
 | Form der Autos | `cars.js` |
+| Brücke hinter der Moschee | `bridge.js` |
 | Gebetsraum: Bauteile und Lampen | `hall/room.js` |
 | Gebetsraum: Fliesen, Teppich, Schrift | `hall/tiles.js` |
 | Gebetsraum: Helligkeit je Tageszeit, Blickwinkel | `hall/hall.js` |
@@ -60,10 +61,10 @@ Liegt nach einer Änderung eine helle Wolke hinter der Schrift, hilft meist eine
 
 - `mosqueModelBuilding.js`: Die Fenster des Anbaus haben ein eigenes Glas (`annexGlass`). Neben dem Minarett sitzen zwei Fenster statt des schmalen Schlitzes. Schaft, Balkon, Gitter und Spitze des Minaretts sind neu gezeichnet, der Halbmond hat ein eigenes Material (`crescent`, in `studio.js`).
 - `mosqueModelPlan.js`: Das Minarett (`MINARET`, `minaretPosition`) steht schlanker und auf dem Boden vor dem Treppenhaus. Weniger Parkreihen (`PARKING`), damit die Front des Kulturgebäudes frei bleibt, und ein kleinerer Platz für den Brunnen.
-- `mosqueModelViewer.js`: Drei Hilfsfunktionen sind exportiert. Menschen, Autos, Fahrradständer, Brunnen und drei Laternen sind weggelassen, Büsche werden als Liste zurückgegeben.
+- `mosqueModelViewer.js`: Drei Hilfsfunktionen sind exportiert. Menschen, Autos, Fahrradständer, Brunnen und drei Laternen sind weggelassen, Büsche werden als Liste zurückgegeben. Die Brücke der Heidenheimer Straße kommt aus `bridge.js` (`way.deck` gibt nur noch die Höhe der Fahrbahn vor), und die Ufermauern folgen der Böschung schräg statt in Stufen (`river`).
 - Das Kulturgebäude des Originals (`mosqueModelCulture.js`) wird nicht gezeigt. `headhouse.js` baut dessen Kopfbau an derselben Stelle mit denselben Maßen feiner nach, die Halle und der niedrige Flügel dahinter sind durch den Bau aus `culture.js` ersetzt.
 
-Der flache Teil des Kulturgebäudes, der Vorplatz, das Minarett und die zwei Fenster daneben folgen einer Entwurfsansicht der Gemeinde. Was darin nicht zu sehen ist, etwa die Einrichtung, ist frei ergänzt. Wo der flache Bau genau an den Kopfbau anschließt, ist geschätzt. Die Bäume rahmen das Bild und verdecken Nachbarhäuser, sie stehen nicht alle wirklich dort.
+Der flache Teil des Kulturgebäudes, der Vorplatz, das Minarett und die zwei Fenster daneben folgen einer Entwurfsansicht der Gemeinde. Was darin nicht zu sehen ist, etwa die Einrichtung, ist frei ergänzt. Auch die Sandsteinbrücke ist frei gestaltet, nur Ort, Länge und Breite stimmen. Wo der flache Bau genau an den Kopfbau anschließt, ist geschätzt. Die Bäume rahmen das Bild und verdecken Nachbarhäuser, sie stehen nicht alle wirklich dort.
 
 Der Gebetsraum (`hall/`) richtet sich nach den kurzen Einblicken im Entwurfsfilm, die Fenster sind die der Fassade. Fliesen, Leuchter, Minbar und Teppich sind darüber hinaus frei gestaltet: ein Vorschlag, nicht der Bauentwurf. Berechnet wird er mit einem eigenen Pathtracer (`hall/tracer.js`). Die arabische Schrift am Mihrab ist Amiri Bold (SIL Open Font License, `data/amiri-OFL.txt`).
 
