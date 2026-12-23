@@ -15,8 +15,8 @@ export function ImagesSection({ settings, sidePanelImages }) {
     <div className="mt-8">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <Label htmlFor="side-panel-images" className="text-slate-100">Bilder statt „Aktuell“-Box anzeigen</Label>
-          <div className="mt-1 text-xs text-slate-400">Zeigt eigene Bilder in der rechten Box, passend eingepasst.</div>
+          <Label htmlFor="side-panel-images" className="text-slate-100">Eigene Bilder anzeigen</Label>
+          <div className="mt-1 text-xs text-slate-400">Klassisch: statt der „Aktuell“-Box. Neue Moschee: in der Ansicht mit dem Kulturgebäude.</div>
         </div>
         <Switch id="side-panel-images" checked={enabled} onCheckedChange={(on) => setSidePanelMode(on ? "images" : "content")} />
       </div>

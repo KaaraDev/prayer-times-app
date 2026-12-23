@@ -8,7 +8,7 @@ import { NeubauLayout } from "./NeubauLayout";
 // Der erste Eintrag ist der Standard. ownColors: das Farbschema wirkt hier nicht.
 export const LAYOUTS = [
   { id: "classic", label: "Klassisch", Component: ClassicLayout, supportsImages: true },
-  { id: "neubau", label: "Neue Moschee", Component: NeubauLayout, ownColors: true },
+  { id: "neubau", label: "Neue Moschee", Component: NeubauLayout, supportsImages: true, ownColors: true },
   { id: "aurora", label: "Aurora", Component: AuroraLayout },
   { id: "mihrab", label: "Mihrab", Component: MihrabLayout },
 ];

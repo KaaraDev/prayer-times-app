@@ -51,6 +51,20 @@ export const PANES = OPENINGS.map(({ x, w }) => {
   };
 });
 
+// Linie entlang des Dachbogens, `below` Pixel unter seiner Oberkante
+export const arcPath = (below) => {
+  const edge = BAND.arcEdge + below;
+  return `M0 ${edge}Q${WIDTH / 2} ${2 * (BAND.arcTop + below) - edge} ${WIDTH} ${edge}`;
+};
+
+// Der Bildschirm im Gebetsraum, wie er im Bild steht (SCREEN in
+// tools/neubau-render/hall/room.js) ...
+export const HALL_SCREEN = { x: 1288, y: 277.5, w: 224, h: 120 };
+// ... und die Tafel für Vers und eigene Bilder, zu der er sich vergrößert. Sie
+// beginnt unter dem Datum, auch wenn dort ein Bayram mit zwei Zeilen steht,
+// und verdeckt den gerenderten Bildschirm ganz.
+export const PANEL = { x: 1090, y: 272, w: 770, h: 413 };
+
 // Fläche über dem Bogen, für die Abdunklung hinter der Uhr
 const skyEdge = BAND.arcEdge - 6;
 export const SKY_PATH = `M0 0H${WIDTH}V${skyEdge}Q${WIDTH / 2} ${2 * (BAND.arcTop - 6) - skyEdge} 0 ${skyEdge}Z`;
