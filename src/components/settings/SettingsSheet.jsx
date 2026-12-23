@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { LAYOUTS } from "@/layouts";
+import { SCENE_MODES } from "@/layouts/neubau/scenes";
 import { MOON_DESIGNS } from "@/lib/moon";
 import { MIHRAB_BACKGROUNDS } from "@/lib/themes";
 import { ImagesSection } from "./ImagesSection";
@@ -16,7 +17,7 @@ import { ThemeSection } from "./ThemeSection";
 export function SettingsSheet({ settings, religiousDays, sidePanelImages, themePhase, moonPhase }) {
   const {
     config, setConfig, layout, setLayout, moonDesign, setMoonDesign,
-    mihrabBg, setMihrabBg, showCreatorBadge, setShowCreatorBadge,
+    mihrabBg, setMihrabBg, neubauScene, setNeubauScene, showCreatorBadge, setShowCreatorBadge,
   } = settings;
 
   return (
@@ -59,6 +60,20 @@ export function SettingsSheet({ settings, religiousDays, sidePanelImages, themeP
             ))}
           </div>
         </div>
+
+        {layout === "neubau" && (
+          <div className="mt-8">
+            <Label>Szene</Label>
+            <p className="mt-1 text-xs text-slate-400">
+              Im Betrieb „Wechselnd“. Eine feste Szene ist zum Testen gedacht und bleibt auch vor dem Gebet stehen.
+            </p>
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              {SCENE_MODES.map((s) => (
+                <OptionButton key={s.id} selected={neubauScene === s.id} onClick={() => setNeubauScene(s.id)}>{s.label}</OptionButton>
+              ))}
+            </div>
+          </div>
+        )}
 
         {layout === "mihrab" && (
           <div className="mt-8">

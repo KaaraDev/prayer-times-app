@@ -58,6 +58,7 @@ export default function App() {
     moonPhase,
     moonDesign: settings.moonDesign,
     mihrabBg: settings.mihrabBg,
+    neubauScene: settings.neubauScene,
     sidePanelImages: sidePanelMode === "images" ? sidePanelImages.images : [],
   };
 

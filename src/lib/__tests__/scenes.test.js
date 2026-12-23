@@ -20,6 +20,14 @@ describe("getScene", () => {
     expect(getScene(at("14:14"))).toMatchObject({ view: "platz", left: 60 });
   });
 
+  it("keeps a fixed view, even before a prayer", () => {
+    for (const time of ["13:00", "13:06", "13:13", "14:10"]) {
+      expect(getScene({ ...at(time), mode: "innen" }).view).toBe("innen");
+    }
+    expect(getScene({ ...at("14:14"), mode: "innen" })).toMatchObject({ elapsed: 240, left: 60 });
+    expect(getScene({ ...at("13:06"), mode: "auto" }).view).toBe("front");
+  });
+
   it("shows the verse and the pictures only while the scene is settled", () => {
     const scene = (view, elapsed, left) => ({ view, elapsed, left });
     expect(showsVerse(scene("innen", 10, 290))).toBe(false);

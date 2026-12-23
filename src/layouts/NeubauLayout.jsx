@@ -22,7 +22,12 @@ const COLORS = {
 // Weichzeichner noch Dauer-Animationen.
 export function NeubauLayout({ view }) {
   const images = view.sidePanelImages;
-  const scene = getScene({ now: view.now, upcoming: view.upcoming, hasImages: images.length > 0 });
+  const scene = getScene({
+    now: view.now,
+    upcoming: view.upcoming,
+    hasImages: images.length > 0,
+    mode: view.neubauScene,
+  });
   const phase = getDaylightPhase(view.now, view.times);
   const overlay = (name) => {
     if (name === "innen") return <HallScreen quote={view.quote} open={showsVerse(scene)} />;

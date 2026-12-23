@@ -3,6 +3,7 @@ import { MOON_DESIGNS } from "@/lib/moon";
 import { DEFAULT_AUTO_THEME, MIHRAB_BACKGROUNDS, UI_THEMES, isThemeId } from "@/lib/themes";
 import { bool, json, oneOf } from "@/lib/storage";
 import { LAYOUTS } from "@/layouts";
+import { SCENE_MODES } from "@/layouts/neubau/scenes";
 import { usePersistentState } from "./usePersistentState";
 
 const ids = (options) => oneOf(options.map((o) => o.id));
@@ -18,6 +19,7 @@ const CODECS = {
   })),
   moonDesign: ids(MOON_DESIGNS),
   mihrabBg: ids(MIHRAB_BACKGROUNDS),
+  neubauScene: ids(SCENE_MODES),
   sidePanelMode: oneOf(["content", "images"]),
 };
 
@@ -29,6 +31,7 @@ export function useSettings() {
   const [autoTheme, setAutoTheme] = usePersistentState("prayer_auto_theme", CODECS.autoTheme, DEFAULT_AUTO_THEME);
   const [moonDesign, setMoonDesign] = usePersistentState("prayer_moon_design", CODECS.moonDesign, "classic");
   const [mihrabBg, setMihrabBg] = usePersistentState("prayer_mihrab_bg", CODECS.mihrabBg, "selcuklu");
+  const [neubauScene, setNeubauScene] = usePersistentState("prayer_neubau_scene", CODECS.neubauScene, "auto");
   const [showCreatorBadge, setShowCreatorBadge] = usePersistentState("prayer_creator_badge", bool, true);
   const [sidePanelMode, setSidePanelMode] = usePersistentState("prayer_side_panel_mode", CODECS.sidePanelMode, "content");
 
@@ -39,6 +42,7 @@ export function useSettings() {
     autoTheme, setAutoTheme,
     moonDesign, setMoonDesign,
     mihrabBg, setMihrabBg,
+    neubauScene, setNeubauScene,
     showCreatorBadge, setShowCreatorBadge,
     sidePanelMode, setSidePanelMode,
   };
