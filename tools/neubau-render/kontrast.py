@@ -1,7 +1,7 @@
 """Wählt zu jedem Bild in out/ die Abdunklung hinter der Schrift.
 
 So wenig wie möglich, aber so viel, dass jeder Text mindestens den Kontrast
-ZIEL hat. Schreibt die Stärken nach src/layouts/neubau/shade.json und nennt je
+aus ziel() hat. Schreibt die Stärken nach src/layouts/neubau/shade.json und nennt je
 Text den schlechtesten Wert. Braucht Python mit numpy und Pillow.
 Aufruf: python tools/neubau-render/kontrast.py [--pruefen]
 """
@@ -17,6 +17,10 @@ HERE = Path(__file__).parent
 SHADE = (HERE / "../../src/layouts/neubau/shade.json").resolve()
 SKY_HEIGHT = 719  # Höhe von SKY_PATH, darauf bezieht sich der senkrechte Verlauf
 ZIEL = 4.2
+# Draußen liegen hinter Uhr und Countdown Bäume, Zäune und Fenster. Dieses Muster
+# stört beim Lesen auch bei ausreichendem Kontrast, darum tritt es dort weiter zurück.
+ZIEL_UHR_DRAUSSEN = 7
+MINDESTENS_UHR_DRAUSSEN = 1.55  # auch in dunklen Bildern, sonst schimmern beleuchtete Fenster durch
 STRENGTHS = np.arange(0.4, 2.21, 0.05)  # nie ganz ohne: auch über ruhigem Himmel hebt sie die Schrift
 
 # Bereich (links, oben, rechts, unten) und Farbe jedes Textes auf der
@@ -55,6 +59,10 @@ def contrast(picture, text, left, top):
     return (luminance(rgb(ink)) + 0.05) / (np.percentile(luminance(part), 98) + 0.05)
 
 
+def ziel(view, side):
+    return ZIEL_UHR_DRAUSSEN if side == "left" and view != "innen" else ZIEL
+
+
 def weakest(picture, side, left, top):
     return min(contrast(picture, t, left, top) for t, (_, _, s) in TEXTS.items() if s == side)
 
@@ -68,10 +76,11 @@ for view, phases in shade["pictures"].items():
             continue
         picture = np.asarray(Image.open(file).convert("RGB")) / 255
         if "--pruefen" not in sys.argv:
-            enough = lambda values: next((s for s in STRENGTHS if values(s) >= ZIEL), STRENGTHS[-1])
+            enough = lambda side, values: next((s for s in STRENGTHS if values(s) >= ziel(view, side)), STRENGTHS[-1])
             # Erst oben allein, dann links: dort wirken beide zusammen
-            strength["top"] = round(float(enough(lambda s: weakest(picture, "top", 0, s))), 2)
-            strength["left"] = round(float(enough(lambda s: weakest(picture, "left", s, strength["top"]))), 2)
+            strength["top"] = round(float(enough("top", lambda s: weakest(picture, "top", 0, s))), 2)
+            left = float(enough("left", lambda s: weakest(picture, "left", s, strength["top"])))
+            strength["left"] = round(left if view == "innen" else max(left, MINDESTENS_UHR_DRAUSSEN), 2)
         for text in TEXTS:
             value = contrast(picture, text, strength["left"], strength["top"])
             if value < worst.get(text, (99,))[0]:

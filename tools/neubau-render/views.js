@@ -11,7 +11,8 @@ export const VIEWS = {
   band: { position: [45, 4, 45], target: [0, 4, 0], fov: 40, shift: [BAND.vanishX / 1920 - .5, .038] },
   // Vorplatz von der Straße aus: links der flache Teil des Kulturgebäudes,
   // rechts die Moschee. Der Kopfbau steht gerade noch links außerhalb.
-  platz: { world: true, position: [-17.6, 4.9, 11.9], target: [21, 4.9, 1.5], fov: 56.7, shift: [.115, -.023], without: [0, 1], light: { sunrise: { seed: 9 }, morning: { seed: 3 }, noon: { seed: 26 }, afternoon: { seed: 3 }, sunset: { seed: 21 } } },
+  // Das Minarett passt genau zwischen Uhr und Datum, darum nicht weiter nach rechts.
+  platz: { world: true, position: [-6.6, 4.9, 28.5], target: [23.5, 4.9, 2.2], fov: 56.7, shift: [.115, -.023], without: [0, 1], light: { sunrise: { seed: 7 }, morning: { seed: 3 }, noon: { seed: 11 }, afternoon: { seed: 3 }, sunset: { seed: 7 } } },
   // Qibla-Seite mit dem Emblem, davor Hecke und Straße, dahinter der Vorplatz.
   // Nachmittags liegt die Fassade im Schatten, darum etwas heller belichtet.
   front: { position: [49.5, 5, 9.4], target: [8, 5, 0], fov: 48, shift: [.2, -.04], light: { sunrise: { seed: 24 }, morning: { seed: 25, exposure: .66 }, noon: { seed: 23 }, afternoon: { seed: 25, exposure: .9 }, sunset: { seed: 6 } } },

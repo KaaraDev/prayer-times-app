@@ -13,7 +13,7 @@ Auf einem PC mit guter Grafikkarte, nicht auf dem Raspberry Pi:
    ```
 
 2. http://127.0.0.1:5310 in Chrome oder Edge öffnen. Ansicht wählen, dann zeigen die Knöpfe mit den Tageszeiten eine schnelle Vorschau. „Alle in voller Qualität rendern“ legt 32 PNGs in `out/` ab (nicht in Git), das dauert etwa zehn Minuten. Den Tab dabei sichtbar lassen. Einzelne Bilder gehen über die Konsole: `renderAll(["kultur"], ["morning", "noon"])`.
-3. Abdunklung hinter der Schrift festlegen. Das Skript wählt sie je Bild so schwach, wie es die Lesbarkeit erlaubt, und schreibt sie nach `src/layouts/neubau/shade.json`. Jeder angezeigte Wert sollte mindestens 4 sein (nur nachsehen: `--pruefen`):
+3. Abdunklung hinter der Schrift festlegen. Das Skript wählt sie je Bild so schwach, wie es die Lesbarkeit erlaubt, und schreibt sie nach `src/layouts/neubau/shade.json`. Hinter Uhr und Countdown ist sie draußen stärker als im Gebetsraum (`ZIEL_UHR_DRAUSSEN`), damit Bäume und Zäune nicht stören. Jeder angezeigte Wert sollte mindestens 4 sein (nur nachsehen: `--pruefen`):
 
    ```bash
    python tools/neubau-render/kontrast.py

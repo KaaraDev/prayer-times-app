@@ -1,37 +1,37 @@
 {
   "color": "#03131f",
-  "left": [[0, 0.38], [0.3, 0.41], [0.45, 0.42], [0.505, 0.37], [0.55, 0.17], [0.585, 0.05], [0.62, 0]],
+  "left": [[0, 0.38], [0.3, 0.41], [0.4, 0.42], [0.45, 0.4], [0.505, 0.33], [0.56, 0.19], [0.61, 0.08], [0.65, 0.02], [0.69, 0]],
   "top": [[0, 0.36], [0.37, 0.33], [0.45, 0.17], [0.53, 0.05], [0.6, 0]],
   "pictures": {
     "front": {
-      "night": { "left": 1.0, "top": 0.4 },
-      "dawn": { "left": 0.85, "top": 0.4 },
-      "sunrise": { "left": 0.7, "top": 1.15 },
-      "morning": { "left": 1.2, "top": 0.95 },
-      "noon": { "left": 1.05, "top": 0.8 },
-      "afternoon": { "left": 1.0, "top": 1.35 },
-      "sunset": { "left": 0.85, "top": 1.3 },
-      "dusk": { "left": 0.9, "top": 0.75 }
+      "night": { "left": 1.55, "top": 0.4 },
+      "dawn": { "left": 1.55, "top": 0.4 },
+      "sunrise": { "left": 1.55, "top": 1.15 },
+      "morning": { "left": 1.8, "top": 0.95 },
+      "noon": { "left": 1.7, "top": 0.8 },
+      "afternoon": { "left": 1.75, "top": 1.35 },
+      "sunset": { "left": 1.65, "top": 1.3 },
+      "dusk": { "left": 1.65, "top": 0.75 }
     },
     "platz": {
-      "night": { "left": 1.2, "top": 0.4 },
-      "dawn": { "left": 1.1, "top": 1.05 },
-      "sunrise": { "left": 0.9, "top": 1.5 },
-      "morning": { "left": 1.25, "top": 0.75 },
-      "noon": { "left": 1.1, "top": 0.95 },
-      "afternoon": { "left": 1.15, "top": 0.65 },
-      "sunset": { "left": 1.05, "top": 0.8 },
-      "dusk": { "left": 1.15, "top": 0.4 }
+      "night": { "left": 1.6, "top": 0.4 },
+      "dawn": { "left": 1.55, "top": 1.0 },
+      "sunrise": { "left": 1.55, "top": 1.45 },
+      "morning": { "left": 1.7, "top": 0.75 },
+      "noon": { "left": 1.7, "top": 0.6 },
+      "afternoon": { "left": 1.85, "top": 0.7 },
+      "sunset": { "left": 1.55, "top": 0.9 },
+      "dusk": { "left": 1.55, "top": 0.6 }
     },
     "kultur": {
-      "night": { "left": 1.2, "top": 0.4 },
-      "dawn": { "left": 1.1, "top": 0.4 },
-      "sunrise": { "left": 1.15, "top": 1.1 },
-      "morning": { "left": 1.25, "top": 0.6 },
-      "noon": { "left": 1.25, "top": 0.9 },
-      "afternoon": { "left": 1.45, "top": 0.85 },
-      "sunset": { "left": 1.4, "top": 1.05 },
-      "dusk": { "left": 1.3, "top": 0.85 }
+      "night": { "left": 1.65, "top": 0.4 },
+      "dawn": { "left": 1.55, "top": 0.4 },
+      "sunrise": { "left": 1.75, "top": 1.1 },
+      "morning": { "left": 1.8, "top": 0.6 },
+      "noon": { "left": 1.8, "top": 0.9 },
+      "afternoon": { "left": 1.9, "top": 0.85 },
+      "sunset": { "left": 1.9, "top": 1.05 },
+      "dusk": { "left": 1.8, "top": 0.85 }
     },
     "innen": {
       "night": { "left": 1.1, "top": 0.95 },
@@ -40,7 +40,7 @@
       "morning": { "left": 1.4, "top": 1.8 },
       "noon": { "left": 1.35, "top": 1.8 },
       "afternoon": { "left": 1.3, "top": 1.85 },
-      "sunset": { "left": 1.35, "top": 1.8 },
+      "sunset": { "left": 1.45, "top": 1.8 },
       "dusk": { "left": 1.2, "top": 1.35 }
     }
   }
